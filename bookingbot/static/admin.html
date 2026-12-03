@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bookings – Owner</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="admin">
+  <main>
+    <h1>Upcoming bookings</h1>
+    <form id="login" class="login">
+      <input id="key" type="password" placeholder="Admin key" required>
+      <button>Show bookings</button>
+    </form>
+    <p id="status" class="hint"></p>
+    <table id="table" hidden>
+      <thead><tr><th>Day</th><th>Time</th><th>Service</th><th>Customer</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </main>
+  <script>
+    const status = document.getElementById("status");
+    const table = document.getElementById("table");
+    let key = "";
+    try { key = sessionStorage.getItem("admin-key") || ""; } catch (_) {}
+
+    async function api(path, method = "GET") {
+      const res = await fetch(path, { method, headers: { "X-Admin-Key": key } });
+      if (res.status === 401) throw new Error("Wrong admin key");
+      if (!res.ok) throw new Error("Server error " + res.status);
+      return res.json();
+    }
+
+    async function load() {
+      try {
+        const rows = await api("/api/bookings");
+        const body = table.querySelector("tbody");
+        body.innerHTML = "";
+        rows.forEach((b) => {
+          const tr = document.createElement("tr");
+          const cells = [b.day, b.start_at.slice(11, 16), b.service_name,
+                         (b.name ? b.name + " · " : "") + b.phone];
+          cells.forEach((c) => { const td = document.createElement("td"); td.textContent = c; tr.appendChild(td); });
+          const td = document.createElement("td");
+          const btn = document.createElement("button");
+          btn.textContent = "Cancel";
+          btn.onclick = async () => { await api(`/api/bookings/${b.id}/cancel`, "POST"); load(); };
+          td.appendChild(btn); tr.appendChild(td);
+          body.appendChild(tr);
+        });
+        table.hidden = false;
+        status.textContent = rows.length ? `${rows.length} upcoming` : "No upcoming bookings.";
+      } catch (e) {
+        table.hidden = true;
+        status.textContent = e.message;
+      }
+    }
+
+    document.getElementById("login").addEventListener("submit", (e) => {
+      e.preventDefault();
+      key = document.getElementById("key").value;
+      try { sessionStorage.setItem("admin-key", key); } catch (_) {}
+      load();
+    });
+    if (key) load();
+  </script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Booking Assistant – Demo</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <main class="layout">
+    <section class="intro">
+      <h1>WhatsApp Booking Assistant</h1>
+      <p>This page runs the same bot that answers customers on WhatsApp. Try booking an appointment
+        at <strong id="biz-name">the demo shop</strong> in English, Turkish or Arabic.</p>
+      <p class="hint">Try: <button class="sample">I want a haircut tomorrow at 3pm</button>
+        <button class="sample">Yarın sabah sakal tıraşı için randevu</button>
+        <button class="sample">بدي احجز قص شعر يوم السبت</button>
+        <button class="sample">cancel my booking</button></p>
+      <ul id="services" class="services"></ul>
+    </section>
+
+    <section class="phone" aria-label="Chat">
+      <header class="phone-head">
+        <div class="avatar">✂</div>
+        <div><div class="title" id="chat-title">Demo Barber Shop</div><div class="sub">usually replies instantly</div></div>
+        <button id="reset" title="Start a new chat">New chat</button>
+      </header>
+      <div id="log" class="log" aria-live="polite"></div>
+      <form id="form" class="composer">
+        <input id="text" autocomplete="off" placeholder="Type a message" maxlength="1000" required>
+        <button type="submit">Send</button>
+      </form>
+    </section>
+  </main>
+  <script src="/static/chat.js"></script>
+</body>
+</html>
