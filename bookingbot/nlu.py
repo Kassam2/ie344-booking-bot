@@ -195,7 +195,7 @@ def rule_parse(text: str, business: dict, now: datetime) -> dict:
 LLM_PROMPT = """You read WhatsApp messages sent to a small business ({name}) and return JSON only.
 Today is {today} ({weekday}). Services: {services}.
 Return: {{"intent": one of [book, cancel, reschedule, list, human, greet, yes, no, choice, unknown],
-"service": a service id or null, "date": "YYYY-MM-DD" or null, "time": "HH:MM" (24h) or null,
+"service": exactly one of the ids [{ids}] or null, "date": "YYYY-MM-DD" or null, "time": "HH:MM" (24h) or null,
 "part": morning/afternoon/evening or null, "choice": number or null, "lang": en/tr/ar}}
 Message: {text}"""
 
@@ -219,7 +219,8 @@ def llm_parse(text: str, business: dict, now: datetime) -> dict | None:
         return None
     prompt = LLM_PROMPT.format(
         name=business["name"], today=now.date().isoformat(), weekday=now.strftime("%A"),
-        services=", ".join(f'{s["id"]} ({s["names"]["en"]})' for s in business["services"]), text=text)
+        services=", ".join(f'{s["id"]} ({s["names"]["en"]})' for s in business["services"]),
+        ids=", ".join(s["id"] for s in business["services"]), text=text)
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{settings.gemini_model}:generateContent"
     try:
         r = httpx.post(url, headers={"x-goog-api-key": settings.gemini_api_key}, timeout=15, json={
@@ -259,6 +260,10 @@ def parse(text: str, business: dict, now: datetime) -> dict:
     ai = llm_parse(text, business, now)
     if ai:
         services = {sv["id"] for sv in business["services"]}
+        # Models sometimes answer with the service's name ("Beard trim") instead of its id.
+        by_name = {n.lower(): sv["id"] for sv in business["services"] for n in sv["names"].values()}
+        if isinstance(ai.get("service"), str):
+            ai["service"] = by_name.get(ai["service"].lower(), ai["service"])
         for key in ("intent", "service", "date", "time", "part"):
             val = ai.get(key)
             if not val or not _valid(key, val, services):

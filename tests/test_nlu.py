@@ -121,3 +121,10 @@ def test_llm_failure_falls_back_to_rules(business, monkeypatch):
     monkeypatch.setattr(nlu.httpx, "post", lambda *a, **k: FakeResponse({}, status=429))
     assert nlu.parse("haircut tomorrow at 3pm", business, NOW)["time"] == "15:00"
     assert "429" in nlu.last_llm_error
+
+
+def test_llm_service_name_is_mapped_to_id(business, monkeypatch):
+    from bookingbot import nlu
+    monkeypatch.setattr(nlu.settings, "gemini_api_key", "test-key")
+    monkeypatch.setattr(nlu.httpx, "post", lambda *a, **k: gemini_reply({"intent": "book", "service": "Beard trim"}))
+    assert nlu.parse("بدي ظبط دقني الجمعة", business, NOW)["service"] == "beard"
