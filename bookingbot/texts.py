@@ -2,14 +2,19 @@
 
 T = {
     "welcome": {
-        "en": "Hi! I'm the booking assistant of {biz}. I can book, change or cancel an appointment for you.\nOur services:\n{services}\nWhat would you like?",
-        "tr": "Merhaba! {biz} randevu asistanıyım. Randevu alabilir, değiştirebilir veya iptal edebilirim.\nHizmetlerimiz:\n{services}\nNe istersiniz?",
-        "ar": "أهلاً! أنا مساعد الحجز في {biz}. أقدر أحجز لك موعد، أغيّره أو ألغيه.\nخدماتنا:\n{services}\nشو بتحب؟",
+        "en": "Hi! I'm the booking assistant of {biz}. I can book, change or cancel an appointment for you.\nOur services:\n{services}\nReply with a number, or just tell me what you need (e.g. \"haircut tomorrow at 5\").",
+        "tr": "Merhaba! {biz} randevu asistanıyım. Randevu alabilir, değiştirebilir veya iptal edebilirim.\nHizmetlerimiz:\n{services}\nNumara yazın veya ne istediğinizi söyleyin (ör. \"yarın 5'te saç kesimi\").",
+        "ar": "أهلاً! أنا مساعد الحجز في {biz}. أقدر أحجز لك موعد، أغيّره أو ألغيه.\nخدماتنا:\n{services}\nاكتب رقم الخدمة أو قل لي شو بدك (مثلاً: \"قص شعر بكرة الساعة ٥\").",
     },
     "ask_service": {
         "en": "Which service would you like?\n{services}",
         "tr": "Hangi hizmeti istersiniz?\n{services}",
         "ar": "أي خدمة بدك؟\n{services}",
+    },
+    "service_hint": {
+        "en": "Sorry, I didn't get that. Please reply with the number of a service:\n{services}",
+        "tr": "Anlayamadım. Lütfen bir hizmetin numarasını yazın:\n{services}",
+        "ar": "عذراً، لم أفهم. من فضلك اكتب رقم الخدمة:\n{services}",
     },
     "ask_date": {
         "en": "What day works for you? (e.g. today, tomorrow, Friday, 14/12)",

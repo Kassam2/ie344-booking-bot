@@ -4,12 +4,30 @@
   "slot_minutes": 30,
   "booking_days_ahead": 14,
   "hours": {
-    "mon": ["09:00", "19:00"],
-    "tue": ["09:00", "19:00"],
-    "wed": ["09:00", "19:00"],
-    "thu": ["09:00", "19:00"],
-    "fri": ["09:00", "19:00"],
-    "sat": ["10:00", "17:00"],
+    "mon": [
+      "09:00",
+      "19:00"
+    ],
+    "tue": [
+      "09:00",
+      "19:00"
+    ],
+    "wed": [
+      "09:00",
+      "19:00"
+    ],
+    "thu": [
+      "09:00",
+      "19:00"
+    ],
+    "fri": [
+      "09:00",
+      "19:00"
+    ],
+    "sat": [
+      "10:00",
+      "17:00"
+    ],
     "sun": null
   },
   "services": [
@@ -17,22 +35,66 @@
       "id": "haircut",
       "minutes": 30,
       "price": 300,
-      "names": {"en": "Haircut", "tr": "Saç kesimi", "ar": "قص شعر"},
-      "keywords": ["haircut", "hair cut", "hair", "saç", "sac", "kesim", "قص", "شعر"]
+      "names": {
+        "en": "Haircut",
+        "tr": "Saç kesimi",
+        "ar": "قص شعر"
+      },
+      "keywords": [
+        "haircut",
+        "hair cut",
+        "hair",
+        "saç",
+        "sac",
+        "kesim",
+        "قص",
+        "شعر"
+      ]
     },
     {
       "id": "beard",
       "minutes": 30,
       "price": 200,
-      "names": {"en": "Beard trim", "tr": "Sakal tıraşı", "ar": "تهذيب اللحية"},
-      "keywords": ["beard", "shave", "sakal", "tıraş", "tiras", "لحية", "اللحية", "ذقن"]
+      "names": {
+        "en": "Beard trim",
+        "tr": "Sakal tıraşı",
+        "ar": "تهذيب اللحية"
+      },
+      "keywords": [
+        "beard",
+        "shave",
+        "sakal",
+        "tıraş",
+        "tiras",
+        "لحية",
+        "اللحية",
+        "ذقن"
+      ]
     },
     {
       "id": "combo",
       "minutes": 60,
       "price": 450,
-      "names": {"en": "Haircut + beard", "tr": "Saç + sakal", "ar": "شعر + لحية"},
-      "keywords": ["combo", "both", "hair and beard", "haircut and beard", "saç ve sakal", "saç sakal", "ikisi", "الاثنين", "شعر ولحية"]
+      "names": {
+        "en": "Haircut + beard",
+        "tr": "Saç + sakal",
+        "ar": "شعر + لحية"
+      },
+      "keywords": [
+        "combo",
+        "both",
+        "hair and beard",
+        "haircut and beard",
+        "saç ve sakal",
+        "saç sakal",
+        "ikisi",
+        "الاثنين",
+        "شعر ولحية"
+      ],
+      "includes": [
+        "haircut",
+        "beard"
+      ]
     }
   ]
 }

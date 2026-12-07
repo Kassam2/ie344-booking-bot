@@ -109,3 +109,21 @@ def test_handoff_to_owner(chat):
 def test_customers_do_not_share_state(chat):
     chat("haircut tomorrow at 3pm", phone="A")
     assert "Shall I book" not in chat("yes", phone="B")[0]
+
+
+def test_two_numbers_pick_the_package(chat, store):
+    chat("hi")
+    assert "What day" in chat("1 and 2")[0]
+    chat("tomorrow at 10:00")
+    chat("yes")
+    assert store.upcoming_for_phone("905550000001", NOW)[0]["service"] == "combo"
+
+
+def test_unclear_service_answer_gets_a_hint(chat):
+    chat("hi")
+    assert "didn't get that" in chat("blue")[0]
+
+
+def test_hello_mid_conversation_starts_over(chat):
+    chat("hi")
+    assert "booking assistant" in chat("hello")[0]

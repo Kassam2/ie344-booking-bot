@@ -85,7 +85,7 @@ uvicorn api.index:app --reload
 Open http://localhost:8000 for the demo chat. Without `DATABASE_URL` a local `bookings.db` SQLite file is used.
 
 ```bash
-pytest                      # 69 tests
+pytest                      # 72 tests
 python -m scripts.evaluate  # conversation success rate (add -v to see failed chats)
 ```
 

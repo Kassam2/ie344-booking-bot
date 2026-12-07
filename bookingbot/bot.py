@@ -1,7 +1,8 @@
 """The booking conversation. One call to Bot.handle() = one customer message in, replies out."""
+import re
 from datetime import date, datetime, timedelta
 
-from .nlu import parse
+from .nlu import ARABIC_DIGITS, parse
 from .store import SlotTaken, Store
 from .texts import day_label, t
 
@@ -81,6 +82,9 @@ class Bot:
 
         has_info = any(p.get(k) for k in ("service", "date", "time", "part"))
 
+        if intent == "greet" and not has_info:
+            return self._welcome(st)
+
         if mode == "pick_slot":
             if intent == "choice":
                 opts = st.get("options", [])
@@ -108,10 +112,12 @@ class Bot:
             if intent == "no":
                 self._reset(st)
                 return [t("kept", lang)]
-        if mode == "ask_service" and intent == "choice":
-            svcs = self.biz["services"]
-            if 1 <= p["choice"] <= len(svcs):
-                p["service"], has_info = svcs[p["choice"] - 1]["id"], True
+        if mode == "ask_service" and not p.get("service"):
+            picked = self._services_from_numbers(text)
+            if picked:
+                p["service"], has_info = picked, True
+            elif not has_info:
+                return [t("service_hint", lang, services=self._services_list(lang))]
 
         if intent == "book" or has_info or mode in ("ask_service", "ask_date", "pick_slot", "confirm_slot"):
             for k in ("service", "date", "time", "part"):
@@ -122,6 +128,21 @@ class Bot:
             return self._next_booking_step(st, now)
 
         return self._welcome(st)
+
+    def _services_from_numbers(self, text: str) -> str | None:
+        """Read "2", "1 and 2" or "1,2" as a service. Two numbers that make up a
+        package (see "includes" in business.json) select that package."""
+        svcs = self.biz["services"]
+        nums = {int(n) for n in re.findall(r"\d+", text.translate(ARABIC_DIGITS))}
+        if not nums or not all(1 <= n <= len(svcs) for n in nums):
+            return None
+        ids = {svcs[n - 1]["id"] for n in nums}
+        if len(ids) == 1:
+            return ids.pop()
+        for svc in svcs:
+            if set(svc.get("includes", [])) == ids:
+                return svc["id"]
+        return None
 
     # ---------- booking ----------
     def _next_booking_step(self, st, now):
