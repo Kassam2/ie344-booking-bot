@@ -85,7 +85,7 @@ uvicorn api.index:app --reload
 Open http://localhost:8000 for the demo chat. Without `DATABASE_URL` a local `bookings.db` SQLite file is used.
 
 ```bash
-pytest                      # 65 tests
+pytest                      # 69 tests
 python -m scripts.evaluate  # conversation success rate (add -v to see failed chats)
 ```
 
@@ -125,7 +125,11 @@ Results with the rule-based parser only:
 | **Total** | **29 / 34 (85%)** |
 
 Most failures are typos (“haricut”) and words the rules don't know (“kestirmek”, “hair + beard”).
-This is the gap the Gemini step is meant to close.
+
+**With Gemini** (`gemini-3.5-flash-lite`, tested on the live site on 7 Dec 2026), the same 8 informal
+conversations went from 3 / 8 to **7 / 8**. The one miss understood the day and service but not
+the time in “yarın 5 gibi” (“around 5 tomorrow”). The cost is speed: a reply that needs the model
+takes about 2–4 s, or up to 15 s on a cold start, compared with under 1 s for rules only.
 
 ## Limitations and next steps
 
