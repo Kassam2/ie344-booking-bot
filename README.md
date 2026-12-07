@@ -85,7 +85,7 @@ uvicorn api.index:app --reload
 Open http://localhost:8000 for the demo chat. Without `DATABASE_URL` a local `bookings.db` SQLite file is used.
 
 ```bash
-pytest                      # 72 tests
+pytest                      # 77 tests
 python -m scripts.evaluate  # conversation success rate (add -v to see failed chats)
 ```
 
@@ -112,24 +112,24 @@ python -m scripts.evaluate  # conversation success rate (add -v to see failed ch
 
 ## Evaluation
 
-`scripts/evaluate.py` replays 34 conversations (26 normal + 8 informal ones with typos and slang,
-written after the parser was finished) and checks the booking that ends up in the database.
-Results with the rule-based parser only:
+`scripts/evaluate.py` replays 34 conversations (26 normal + 8 informal ones with typos and slang)
+and checks the booking that ends up in the database.
 
-| Scenario type | Passed |
-|---|---|
-| Book (one message, step by step, numeric dates, closed day, vague time) | 20 / 20 |
-| Cancel | 3 / 3 |
-| Reschedule | 3 / 3 |
-| Informal messages / typos | 3 / 8 |
-| **Total** | **29 / 34 (85%)** |
+| Scenario type | Rules only, first version | Rules only, now | Rules + Gemini (live) |
+|---|---|---|---|
+| Book (one message, step by step, numeric dates, closed day, vague time) | 20 / 20 | 20 / 20 | – |
+| Cancel | 3 / 3 | 3 / 3 | – |
+| Reschedule | 3 / 3 | 3 / 3 | – |
+| Informal messages / typos | 3 / 8 | 6 / 8 | 7 / 8 |
+| **Total** | **29 / 34 (85%)** | **32 / 34 (94%)** | |
 
-Most failures are typos (“haricut”) and words the rules don't know (“kestirmek”, “hair + beard”).
+The informal set was written after the first version of the parser and showed its weak spots:
+typos (“haricut”, “tomorow”), short forms (“tmrw”) and “hair + beard”. Typo correction and these
+keywords were added afterwards, so the “now” column is no longer a blind test. The Gemini column
+was measured on the live site on 7 Dec 2026 with `gemini-3.5-flash-lite`.
 
-**With Gemini** (`gemini-3.5-flash-lite`, tested on the live site on 7 Dec 2026), the same 8 informal
-conversations went from 3 / 8 to **7 / 8**. The one miss understood the day and service but not
-the time in “yarın 5 gibi” (“around 5 tomorrow”). The cost is speed: a reply that needs the model
-takes about 2–4 s, or up to 15 s on a cold start, compared with under 1 s for rules only.
+The model is only called when the rules are missing something (for example no date), because it
+is slower: about 1–4 s per reply, sometimes more on the free tier. If it times out, the rules answer alone.
 
 ## Limitations and next steps
 

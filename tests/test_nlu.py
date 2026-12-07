@@ -119,8 +119,25 @@ def test_llm_failure_falls_back_to_rules(business, monkeypatch):
     from bookingbot import nlu
     monkeypatch.setattr(nlu.settings, "gemini_api_key", "test-key")
     monkeypatch.setattr(nlu.httpx, "post", lambda *a, **k: FakeResponse({}, status=429))
-    assert nlu.parse("haircut tomorrow at 3pm", business, NOW)["time"] == "15:00"
+    assert nlu.parse("haircut at 3pm", business, NOW)["time"] == "15:00"
     assert "429" in nlu.last_llm_error
+
+
+def test_complete_request_skips_the_model(business, monkeypatch):
+    from bookingbot import nlu
+    monkeypatch.setattr(nlu.settings, "gemini_api_key", "test-key")
+    monkeypatch.setattr(nlu.httpx, "post", lambda *a, **k: pytest.fail("model should not be called"))
+    assert nlu.parse("haircut tomorrow at 3pm", business, NOW)["time"] == "15:00"
+
+
+@pytest.mark.parametrize("text, key, expected", [
+    ("hair cut tomorow at 3", "date", "2026-12-03"),
+    ("need a haricut fri", "service", "haircut"),
+    ("tmrw morning", "date", "2026-12-03"),
+    ("hair + beard thursday", "service", "combo"),
+])
+def test_typos_and_short_forms(parse, text, key, expected):
+    assert parse(text)[key] == expected
 
 
 def test_llm_service_name_is_mapped_to_id(business, monkeypatch):

@@ -8,6 +8,7 @@ the rules missed. The result is a small dict the bot can act on:
      "service": "haircut"|None, "date": "YYYY-MM-DD"|None, "time": "HH:MM"|None,
      "part": "morning"|"afternoon"|"evening"|None, "choice": int|None, "lang": "en"|"tr"|"ar"|None}
 """
+import difflib
 import json
 import logging
 import re
@@ -147,9 +148,40 @@ def _parse_time(low: str, part: str | None):
     return f"{h:02d}:{mi:02d}"
 
 
+# Common short forms that typo matching cannot catch
+SHORT_FORMS = {"tmrw": "tomorrow", "tmr": "tomorrow", "tmrow": "tomorrow", "2moro": "tomorrow",
+               "2day": "today", "appt": "appointment", "pls": "please"}
+
+
+def _vocabulary(business: dict) -> set[str]:
+    words = set(TOMORROW) | set(TODAY) | YES
+    for lists in (WEEKDAYS.values(), PARTS.values(), INTENT_WORDS.values()):
+        for names in lists:
+            words.update(names)
+    for svc in business["services"]:
+        words.update(svc["keywords"])
+    return {w for w in words if len(w) >= 5 and " " not in w and not ARABIC_RE.search(w)}
+
+
+def fix_typos(low: str, business: dict) -> str:
+    """Replace misspelled words ("tomorow", "haricut") with the closest known keyword."""
+    vocab = _vocabulary(business)
+
+    def fix(m):
+        word = m.group(0)
+        if word in SHORT_FORMS:
+            return SHORT_FORMS[word]
+        if len(word) < 5 or word in vocab:
+            return word
+        close = difflib.get_close_matches(word, vocab, n=1, cutoff=0.8)
+        return close[0] if close else word
+
+    return re.sub(r"[a-zçğıöşü0-9]+", fix, low)
+
+
 def rule_parse(text: str, business: dict, now: datetime) -> dict:
     raw = text.strip()
-    low = raw.lower().translate(ARABIC_DIGITS)
+    low = fix_typos(raw.lower().translate(ARABIC_DIGITS), business)
     lang = detect_lang(raw)
     words = re.findall(r"\w+", low)
     out = {"intent": "unknown", "service": None, "date": None, "time": None, "part": None,
@@ -222,11 +254,13 @@ def llm_parse(text: str, business: dict, now: datetime) -> dict | None:
         services=", ".join(f'{s["id"]} ({s["names"]["en"]})' for s in business["services"]),
         ids=", ".join(s["id"] for s in business["services"]), text=text)
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{settings.gemini_model}:generateContent"
+    body = {"contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": {"responseMimeType": "application/json", "temperature": 0}}
     try:
-        r = httpx.post(url, headers={"x-goog-api-key": settings.gemini_api_key}, timeout=15, json={
-            "contents": [{"parts": [{"text": prompt}]}],
-            "generationConfig": {"responseMimeType": "application/json", "temperature": 0},
-        })
+        try:
+            r = httpx.post(url, headers={"x-goog-api-key": settings.gemini_api_key}, timeout=6, json=body)
+        except httpx.TimeoutException:  # the free tier is sometimes slow; try once more
+            r = httpx.post(url, headers={"x-goog-api-key": settings.gemini_api_key}, timeout=8, json=body)
         if r.status_code != 200:
             raise RuntimeError(f"Gemini HTTP {r.status_code}: {r.text[:200]}")
         parts = r.json()["candidates"][0]["content"]["parts"]
@@ -257,6 +291,8 @@ def parse(text: str, business: dict, now: datetime) -> dict:
     result = rule_parse(text, business, now)
     if result["intent"] in ("choice", "yes", "no"):
         return result  # short replies: rules are reliable and instant
+    if result["intent"] == "book" and result["service"] and result["date"] and (result["time"] or result["part"]):
+        return result  # nothing missing; skip the slower model call
     ai = llm_parse(text, business, now)
     if ai:
         services = {sv["id"] for sv in business["services"]}

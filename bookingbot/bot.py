@@ -94,7 +94,7 @@ class Bot:
             if not has_info:
                 return [t("pick_number", lang)]
         if mode == "confirm_slot":
-            if intent == "yes":
+            if intent == "yes" or (intent == "choice" and p["choice"] == 1):
                 return self._book(phone, name, st, datetime.fromisoformat(st["options"][0]), now)
             if intent == "no" and not has_info:
                 st["time"] = None

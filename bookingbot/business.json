@@ -89,7 +89,12 @@
         "saç sakal",
         "ikisi",
         "الاثنين",
-        "شعر ولحية"
+        "شعر ولحية",
+        "hair + beard",
+        "hair+beard",
+        "hair & beard",
+        "haircut + beard",
+        "saç + sakal"
       ],
       "includes": [
         "haircut",
