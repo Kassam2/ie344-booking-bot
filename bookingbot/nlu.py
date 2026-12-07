@@ -224,11 +224,7 @@ def llm_parse(text: str, business: dict, now: datetime) -> dict | None:
     try:
         r = httpx.post(url, headers={"x-goog-api-key": settings.gemini_api_key}, timeout=15, json={
             "contents": [{"parts": [{"text": prompt}]}],
-            "generationConfig": {
-                "responseMimeType": "application/json",
-                "temperature": 0,
-                "thinkingConfig": {"thinkingBudget": 0},  # a short extraction task; keep replies fast
-            },
+            "generationConfig": {"responseMimeType": "application/json", "temperature": 0},
         })
         if r.status_code != 200:
             raise RuntimeError(f"Gemini HTTP {r.status_code}: {r.text[:200]}")

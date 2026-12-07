@@ -34,7 +34,7 @@ class Settings:
 
     # Google Gemini (optional). Without a key the rule-based parser is used.
     gemini_api_key: str = field(default_factory=lambda: os.getenv("GEMINI_API_KEY", ""))
-    gemini_model: str = field(default_factory=lambda: os.getenv("GEMINI_MODEL", "gemini-2.5-flash"))
+    gemini_model: str = field(default_factory=lambda: os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"))
 
     # Protects the owner dashboard; Vercel Cron sends CRON_SECRET as a Bearer token.
     admin_key: str = field(default_factory=lambda: os.getenv("ADMIN_KEY", ""))
