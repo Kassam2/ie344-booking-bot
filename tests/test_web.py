@@ -22,9 +22,11 @@ def settings(tmp_path, monkeypatch):
 
 @pytest.fixture
 def sent(monkeypatch):
-    """Capture outgoing WhatsApp messages instead of calling Meta."""
+    """Capture outgoing WhatsApp messages (as (to, text, buttons)) instead of calling Meta."""
     out = []
-    monkeypatch.setattr(whatsapp, "send_text", lambda to, body: out.append((to, body)) or True)
+    monkeypatch.setattr(whatsapp, "send_text", lambda to, body: out.append((to, body, [])) or True)
+    monkeypatch.setattr(whatsapp, "send_reply",
+                        lambda to, reply, label="": out.append((to, reply.text, [b.id for b in reply.buttons])) or True)
     return out
 
 
@@ -37,6 +39,14 @@ def webhook_payload(text, msg_id="wamid.1", phone="905551112233"):
     return {"entry": [{"changes": [{"value": {
         "contacts": [{"wa_id": phone, "profile": {"name": "Ali"}}],
         "messages": [{"from": phone, "id": msg_id, "type": "text", "text": {"body": text}}],
+    }}]}]}
+
+
+def webhook_tap(button_id, msg_id, phone="905551112233", kind="button_reply"):
+    return {"entry": [{"changes": [{"value": {
+        "contacts": [{"wa_id": phone, "profile": {"name": "Ali"}}],
+        "messages": [{"from": phone, "id": msg_id, "type": "interactive",
+                      "interactive": {"type": kind, kind: {"id": button_id, "title": "x"}}}],
     }}]}]}
 
 
@@ -69,8 +79,11 @@ def test_webhook_rejects_bad_signature(client, sent):
 
 
 def test_webhook_books_over_whatsapp(client, sent):
-    post_signed(client, webhook_payload("haircut tomorrow at 3pm", "wamid.1"))
-    post_signed(client, webhook_payload("yes", "wamid.2"))
+    post_signed(client, webhook_payload("hi", "wamid.1"))
+    assert sent[-1][2] == ["book", "mine", "human"]
+    post_signed(client, webhook_tap("book", "wamid.2"))
+    post_signed(client, webhook_tap("svc:haircut", "wamid.3", kind="list_reply"))
+    post_signed(client, webhook_tap("ok:2026-12-03T15:00:00", "wamid.4"))
     assert sent[-1][0] == "905551112233"
     assert "Booked" in sent[-1][1]
     rows = client.get("/api/bookings", headers={"X-Admin-Key": "owner-key"}).json()
@@ -90,9 +103,23 @@ def test_status_updates_are_ignored(client, sent):
 
 
 def test_web_demo_chat(client):
-    r = client.post("/api/chat", json={"session": "test1", "text": "haircut tomorrow at 3pm"})
-    assert "Shall I book" in r.json()["replies"][0]
+    r = client.post("/api/chat", json={"session": "test1", "payload": "menu"}).json()
+    assert [b["id"] for b in r["replies"][0]["buttons"]] == ["book", "mine", "human"]
+    r = client.post("/api/chat", json={"session": "test1", "text": "haircut tomorrow at 3pm"}).json()
+    assert r["replies"][0]["buttons"][0]["id"] == "ok:2026-12-03T15:00:00"
     assert client.post("/api/chat", json={"session": "bad session!", "text": "x"}).status_code == 422
+    assert client.post("/api/chat", json={"session": "test1"}).status_code == 422
+
+
+def test_whatsapp_message_shapes():
+    from bookingbot.bot import Button
+    few = whatsapp.build_interactive("1", "Hi", [Button("book", "Book"), Button("mine", "My bookings")])
+    assert few["interactive"]["type"] == "button"
+    many = whatsapp.build_interactive("1", "Pick", [Button(f"t{i}", f"{i}:00") for i in range(10)])
+    assert many["interactive"]["type"] == "list"
+    assert len(many["interactive"]["action"]["sections"][0]["rows"]) == 10
+    with_desc = whatsapp.build_interactive("1", "Which?", [Button("svc:a", "Haircut", "30 min · 300 TL")])
+    assert with_desc["interactive"]["action"]["sections"][0]["rows"][0]["description"] == "30 min · 300 TL"
 
 
 def test_admin_needs_key(client):
@@ -102,7 +129,7 @@ def test_admin_needs_key(client):
 
 def test_admin_can_cancel(client):
     client.post("/api/chat", json={"session": "test1", "text": "haircut tomorrow at 3pm"})
-    client.post("/api/chat", json={"session": "test1", "text": "yes"})
+    client.post("/api/chat", json={"session": "test1", "payload": "ok:2026-12-03T15:00:00"})
     h = {"X-Admin-Key": "owner-key"}
     booking = client.get("/api/bookings", headers=h).json()[0]
     assert client.post(f"/api/bookings/{booking['id']}/cancel", headers=h).json() == {"ok": True}

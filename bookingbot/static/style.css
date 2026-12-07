@@ -25,7 +25,15 @@ button { font: inherit; cursor: pointer; }
 .intro p { color: var(--muted); }
 .hint { font-size: .9rem; color: var(--muted); }
 .sample { display: inline-block; margin: 4px 4px 0 0; padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--panel); color: var(--text); font-size: .85rem; }
-.services { padding-left: 18px; color: var(--muted); }
+.steps { padding-left: 20px; color: var(--muted); }
+.intro a { color: var(--brand); }
+
+.choices { align-self: flex-start; display: flex; flex-direction: column; gap: 4px; width: min(82%, 300px); }
+.choices button { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 8px 10px; border: 0; border-radius: 8px; background: var(--theirs); color: var(--brand); font-weight: 600; box-shadow: 0 1px .5px rgba(0,0,0,.13); }
+.choices button small { font-weight: 400; color: var(--muted); font-size: .75rem; }
+.choices button:hover { filter: brightness(.97); }
+.choices.used button { opacity: .55; }
+.choices.grid { display: grid; grid-template-columns: repeat(3, 1fr); width: min(92%, 340px); }
 
 .phone { background: var(--chat-bg); border-radius: 16px; overflow: hidden; border: 1px solid var(--border); display: flex; flex-direction: column; height: min(680px, 80vh); }
 .phone-head { display: flex; gap: 10px; align-items: center; padding: 10px 14px; background: var(--brand); color: #fff; }

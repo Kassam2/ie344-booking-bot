@@ -1,18 +1,18 @@
-// Web demo client: sends messages to /api/chat and draws the replies as chat bubbles.
+// Web demo client. Shows the bot's replies as chat bubbles with tappable buttons,
+// like WhatsApp reply buttons and lists. Tapping sends the button's id as `payload`.
 const log = document.getElementById("log");
 const form = document.getElementById("form");
 const input = document.getElementById("text");
 
-function sessionId(reset = false) {
-  let id = null;
-  try { id = reset ? null : localStorage.getItem("demo-session"); } catch (_) {}
-  if (!id) {
-    id = Math.random().toString(36).slice(2, 12);
-    try { localStorage.setItem("demo-session", id); } catch (_) {}
-  }
-  return id;
+function newSessionId() {
+  return Math.random().toString(36).slice(2, 12);
 }
-let session = sessionId();
+let session = null;
+try { session = localStorage.getItem("demo-session"); } catch (_) {}
+if (!session) {
+  session = newSessionId();
+  try { localStorage.setItem("demo-session", session); } catch (_) {}
+}
 
 function bubble(text, who) {
   const div = document.createElement("div");
@@ -25,20 +25,50 @@ function bubble(text, who) {
   div.appendChild(time);
   log.appendChild(div);
   log.scrollTop = log.scrollHeight;
+  return div;
 }
 
-async function send(text) {
-  bubble(text, "me");
+function buttonsFor(reply) {
+  if (!reply.buttons.length) return;
+  const box = document.createElement("div");
+  box.className = "choices";
+  // many short options (days, times) fit better in a grid
+  if (reply.buttons.length > 4 && reply.buttons.every((b) => !b.description && b.title.length <= 14)) {
+    box.classList.add("grid");
+  }
+  reply.buttons.forEach((b) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.dir = "auto";
+    btn.textContent = b.title;
+    if (b.description) {
+      const small = document.createElement("small");
+      small.textContent = b.description;
+      btn.appendChild(small);
+    }
+    btn.addEventListener("click", () => {
+      // like WhatsApp: older menus stay visible but only the newest one is used
+      document.querySelectorAll(".choices").forEach((c) => c.classList.add("used"));
+      send({ payload: b.id }, b.title);
+    });
+    box.appendChild(btn);
+  });
+  log.appendChild(box);
+  log.scrollTop = log.scrollHeight;
+}
+
+async function send(message, shownAs) {
+  if (shownAs) bubble(shownAs, "me");
   try {
     const res = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ session, text }),
+      body: JSON.stringify({ session, ...message }),
     });
     if (!res.ok) throw new Error(res.status);
     const data = await res.json();
-    if (data.replies.length === 0) bubble("(The owner has taken over this chat. Type \"menu\" to return to the bot.)", "note");
-    data.replies.forEach((r) => bubble(r, "bot"));
+    if (data.replies.length === 0) bubble("(The shop has taken over this chat. Type \"menu\" to return to the bot.)", "note");
+    data.replies.forEach((r) => { bubble(r.text, "bot"); buttonsFor(r); });
   } catch (err) {
     bubble("Could not reach the server. Please try again.", "note");
   }
@@ -49,27 +79,23 @@ form.addEventListener("submit", (e) => {
   const text = input.value.trim();
   if (!text) return;
   input.value = "";
-  send(text);
+  document.querySelectorAll(".choices").forEach((c) => c.classList.add("used"));
+  send({ text }, text);
 });
 
 document.querySelectorAll(".sample").forEach((b) =>
-  b.addEventListener("click", () => send(b.textContent)));
+  b.addEventListener("click", () => send({ text: b.textContent }, b.textContent)));
 
 document.getElementById("reset").addEventListener("click", () => {
-  session = sessionId(true);
+  session = newSessionId();
+  try { localStorage.setItem("demo-session", session); } catch (_) {}
   log.innerHTML = "";
-  send("hello");
+  send({ payload: "menu" });
 });
 
 fetch("/api/business").then((r) => r.json()).then((biz) => {
   document.getElementById("biz-name").textContent = biz.name;
   document.getElementById("chat-title").textContent = biz.name;
-  const ul = document.getElementById("services");
-  biz.services.forEach((s) => {
-    const li = document.createElement("li");
-    li.textContent = `${s.names.en} · ${s.minutes} min · ${s.price} TL`;
-    ul.appendChild(li);
-  });
 });
 
-if (!log.children.length) send("hello");
+send({ payload: "menu" });

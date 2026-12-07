@@ -15,7 +15,7 @@ from .bot import Bot
 from .config import Settings, load_business, settings as default_settings
 from .db import Database
 from .store import Store
-from .texts import day_label
+from .texts import day_label, t
 
 STATIC = Path(__file__).resolve().parent / "static"
 log = logging.getLogger("bookingbot")
@@ -23,7 +23,8 @@ log = logging.getLogger("bookingbot")
 
 class ChatIn(BaseModel):
     session: str = Field(min_length=4, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
-    text: str = Field(min_length=1, max_length=1000)
+    text: str | None = Field(default=None, min_length=1, max_length=1000)
+    payload: str | None = Field(default=None, max_length=100)  # id of a tapped button
 
 
 def create_app(settings: Settings | None = None, business: dict | None = None,
@@ -76,8 +77,10 @@ def create_app(settings: Settings | None = None, business: dict | None = None,
     # ---------- web demo: same bot, without WhatsApp ----------
     @app.post("/api/chat")
     def chat(msg: ChatIn):
-        replies = bot.handle(f"web-{msg.session}", msg.text, now())
-        return {"replies": replies}
+        if not (msg.text or msg.payload):
+            raise HTTPException(422, "Send text or payload")
+        replies = bot.handle(f"web-{msg.session}", msg.text, now(), payload=msg.payload)
+        return {"replies": [r.to_dict() for r in replies]}
 
     # ---------- WhatsApp webhook ----------
     @app.get("/webhook", response_class=PlainTextResponse)
@@ -95,8 +98,9 @@ def create_app(settings: Settings | None = None, business: dict | None = None,
         for m in whatsapp.extract_messages(await request.json()):
             if m["id"] and not store.first_time_seen(m["id"]):
                 continue
-            for reply in bot.handle(m["phone"], m["text"], now(), name=m["name"]):
-                whatsapp.send_text(m["phone"], reply)
+            for reply in bot.handle(m["phone"], m["text"], now(), name=m["name"], payload=m["payload"]):
+                lang = store.get_state(m["phone"]).get("lang", "en")
+                whatsapp.send_reply(m["phone"], reply, t("btn_choose", lang))
         return {"ok": True}  # always 200 so Meta does not keep retrying
 
     # ---------- owner dashboard API ----------

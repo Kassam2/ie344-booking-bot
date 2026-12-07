@@ -10,13 +10,18 @@
   <main class="layout">
     <section class="intro">
       <h1>WhatsApp Booking Assistant</h1>
-      <p>This page runs the same bot that answers customers on WhatsApp. Try booking an appointment
-        at <strong id="biz-name">the demo shop</strong> in English, Turkish or Arabic.</p>
-      <p class="hint">Try: <button class="sample">I want a haircut tomorrow at 3pm</button>
-        <button class="sample">Yarın sabah sakal tıraşı için randevu</button>
-        <button class="sample">بدي احجز قص شعر يوم السبت</button>
-        <button class="sample">cancel my booking</button></p>
-      <ul id="services" class="services"></ul>
+      <p>This page runs the same bot that answers customers on WhatsApp. Book an appointment at
+        <strong id="biz-name">the demo shop</strong> by tapping the buttons, just like on WhatsApp.</p>
+      <ol class="steps">
+        <li>Tap <b>Book</b>, then a service, a day and a time.</li>
+        <li>Tap <b>Confirm</b>.</li>
+        <li>Tap <b>My bookings</b> to cancel or change it.</li>
+      </ol>
+      <p class="hint">You can also type a shortcut:
+        <button class="sample">haircut tomorrow at 3pm</button>
+        <button class="sample">Yarın sabah sakal tıraşı</button>
+        <button class="sample">بدي احجز قص شعر يوم السبت</button></p>
+      <p class="hint">Shop owner? See all bookings on the <a href="/admin">owner page</a>.</p>
     </section>
 
     <section class="phone" aria-label="Chat">
