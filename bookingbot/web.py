@@ -60,6 +60,14 @@ def create_app(settings: Settings | None = None, business: dict | None = None,
                 "database": "postgres" if store.db.is_postgres else "sqlite",
                 "ai": bool(settings.gemini_api_key), "whatsapp": bool(settings.wa_token)}
 
+    @app.get("/api/ai-check", dependencies=[Depends(require_admin)])
+    def ai_check(text: str = "can u fit me in tmrw for a hair cut around 4"):
+        """Owner tool: shows what Gemini returns for a message, or why it failed."""
+        from . import nlu
+        result = nlu.llm_parse(text, business, now())
+        return {"configured": bool(settings.gemini_api_key), "model": settings.gemini_model,
+                "result": result, "error": nlu.last_llm_error}
+
     @app.get("/api/business")
     def business_info():
         return {"name": business["name"], "hours": business["hours"],

@@ -200,7 +200,21 @@ Return: {{"intent": one of [book, cancel, reschedule, list, human, greet, yes, n
 Message: {text}"""
 
 
+# Last LLM problem, shown on /api/ai-check so a broken key or model is easy to spot.
+last_llm_error: str | None = None
+
+
+def _llm_json(text: str) -> dict:
+    data = json.loads(text)
+    if isinstance(data, list):  # the model sometimes wraps the object in a list
+        data = data[0] if data else {}
+    if not isinstance(data, dict):
+        raise ValueError(f"expected a JSON object, got {type(data).__name__}")
+    return data
+
+
 def llm_parse(text: str, business: dict, now: datetime) -> dict | None:
+    global last_llm_error
     if not settings.gemini_api_key:
         return None
     prompt = LLM_PROMPT.format(
@@ -210,13 +224,36 @@ def llm_parse(text: str, business: dict, now: datetime) -> dict | None:
     try:
         r = httpx.post(url, headers={"x-goog-api-key": settings.gemini_api_key}, timeout=15, json={
             "contents": [{"parts": [{"text": prompt}]}],
-            "generationConfig": {"responseMimeType": "application/json", "temperature": 0},
+            "generationConfig": {
+                "responseMimeType": "application/json",
+                "temperature": 0,
+                "thinkingConfig": {"thinkingBudget": 0},  # a short extraction task; keep replies fast
+            },
         })
-        r.raise_for_status()
-        return json.loads(r.json()["candidates"][0]["content"]["parts"][0]["text"])
+        if r.status_code != 200:
+            raise RuntimeError(f"Gemini HTTP {r.status_code}: {r.text[:200]}")
+        parts = r.json()["candidates"][0]["content"]["parts"]
+        result = _llm_json("".join(p.get("text", "") for p in parts if not p.get("thought")))
+        last_llm_error = None
+        return result
     except Exception as e:  # network, quota or bad JSON: fall back to rules
+        last_llm_error = str(e)[:300]
         log.warning("LLM parse failed: %s", e)
         return None
+
+
+def _valid(key: str, val, services: set) -> bool:
+    if key == "service":
+        return val in services
+    if key == "date":
+        return isinstance(val, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", val) is not None
+    if key == "time":
+        return isinstance(val, str) and re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", val) is not None
+    if key == "part":
+        return val in PARTS
+    if key == "intent":
+        return val in INTENT_WORDS or val == "unknown"
+    return False
 
 
 def parse(text: str, business: dict, now: datetime) -> dict:
@@ -225,11 +262,13 @@ def parse(text: str, business: dict, now: datetime) -> dict:
         return result  # short replies: rules are reliable and instant
     ai = llm_parse(text, business, now)
     if ai:
-        valid_services = {s["id"] for s in business["services"]}
+        services = {sv["id"] for sv in business["services"]}
         for key in ("intent", "service", "date", "time", "part"):
             val = ai.get(key)
-            if key == "service" and val not in valid_services:
+            if not val or not _valid(key, val, services):
                 continue
-            if val and (result.get(key) in (None, "unknown")):
+            # The rules are exact for what they find, so the model only fills gaps.
+            # Services are the exception: "hair + beard" or a typo can fool a keyword match.
+            if key == "service" or result.get(key) in (None, "unknown"):
                 result[key] = val
     return result
