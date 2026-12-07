@@ -6,7 +6,7 @@ The owner gets one list of bookings and can take over any chat.
 
 Built as the final project for **IE344 – Start-up Projects in Engineering** (Üsküdar University, Fall 2026).
 
-- **Live demo:** _add Vercel URL here_ (web chat that talks to the same bot)
+- **Live demo:** https://ie344-booking-bot.vercel.app (web chat that talks to the same bot)
 - **Owner dashboard:** `/admin`
 
 ![Web demo](docs/demo.png)
