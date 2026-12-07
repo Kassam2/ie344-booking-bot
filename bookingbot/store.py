@@ -77,11 +77,14 @@ class Store:
     def mark_reminded(self, booking_id: int) -> None:
         self.db.execute("UPDATE bookings SET reminded = 1 WHERE id = ?", (booking_id,))
 
-    def _overlaps(self, start: datetime, end: datetime) -> bool:
+    def restore_booking(self, booking_id: int) -> None:
+        self.db.execute("UPDATE bookings SET status = 'booked' WHERE id = ?", (booking_id,))
+
+    def _overlaps(self, start: datetime, end: datetime, ignore_id: int | None = None) -> bool:
         # ISO strings of the same format sort like datetimes, so text comparison is safe here
         row = self.db.fetchone(
-            "SELECT 1 AS hit FROM bookings WHERE status = 'booked' AND start_at < ? AND end_at > ? LIMIT 1",
-            (end.isoformat(), start.isoformat()),
+            "SELECT 1 AS hit FROM bookings WHERE status = 'booked' AND start_at < ? AND end_at > ? AND id != ? LIMIT 1",
+            (end.isoformat(), start.isoformat(), ignore_id or -1),
         )
         return row is not None
 
@@ -93,8 +96,9 @@ class Store:
         opens, closes = (time.fromisoformat(h) for h in hours)
         return datetime.combine(day, opens), datetime.combine(day, closes)
 
-    def free_slots(self, day: date, minutes: int, now: datetime) -> list[datetime]:
-        """Free start times on `day` for a service of `minutes` length (business local time)."""
+    def free_slots(self, day: date, minutes: int, now: datetime, ignore_id: int | None = None) -> list[datetime]:
+        """Free start times on `day` for a service of `minutes` length (business local time).
+        `ignore_id` is a booking being moved: its own time does not count as taken."""
         hours = self.opening_hours(day)
         if not hours:
             return []
@@ -102,7 +106,7 @@ class Store:
         length = timedelta(minutes=minutes)
         slots, t = [], hours[0]
         while t + length <= hours[1]:
-            if t > now and not self._overlaps(t, t + length):
+            if t > now and not self._overlaps(t, t + length, ignore_id):
                 slots.append(t)
             t += step
         return slots
