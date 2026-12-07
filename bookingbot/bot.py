@@ -1,13 +1,39 @@
-"""The booking conversation. One call to Bot.handle() = one customer message in, replies out."""
+"""The booking conversation.
+
+Customers mostly tap buttons: Book → service → day → time → Confirm. Every
+button carries its own data in its id (for example "day:2026-12-08"), so a tap
+is understood exactly, and an old button tapped later is simply re-checked.
+Typed messages still work as a shortcut ("haircut tomorrow at 5") and typed
+numbers pick the matching button, so the bot also works without buttons.
+"""
 import re
+from dataclasses import asdict, dataclass, field
 from datetime import date, datetime, timedelta
 
 from .nlu import ARABIC_DIGITS, parse
 from .store import SlotTaken, Store
-from .texts import day_label, t
+from .texts import day_button, day_label, t
 
-MENU_WORDS = {"menu", "menü", "bot", "start", "القائمة", "قائمة"}
-PART_RANGES = {"morning": (0, 12), "afternoon": (12, 17), "evening": (17, 24)}
+MENU_WORDS = {"menu", "menü", "start", "القائمة", "قائمة"}
+PART_START = {"morning": 0, "afternoon": 12, "evening": 17}
+MAX_DAYS_SHOWN = 7
+MAX_TIMES_SHOWN = 8
+
+
+@dataclass
+class Button:
+    id: str
+    title: str
+    description: str = ""
+
+
+@dataclass
+class Reply:
+    text: str
+    buttons: list[Button] = field(default_factory=list)
+
+    def to_dict(self) -> dict:
+        return asdict(self)
 
 
 class Bot:
@@ -16,244 +42,281 @@ class Bot:
         self.biz = business
         self.services = {s["id"]: s for s in business["services"]}
 
-    # ---------- helpers ----------
-    def _svc_name(self, sid, lang):
-        return self.services[sid]["names"].get(lang, self.services[sid]["names"]["en"])
-
-    def _services_list(self, lang):
-        cur = {"en": "TL", "tr": "TL", "ar": "ليرة"}[lang]
-        mins = {"en": "min", "tr": "dk", "ar": "د"}[lang]
-        return "\n".join(f"{i}) {self._svc_name(s['id'], lang)} ({s['minutes']} {mins}, {s['price']} {cur})"
-                         for i, s in enumerate(self.biz["services"], 1))
-
-    def _slot_list(self, slots, lang):
-        return "\n".join(f"{i}) {day_label(s, lang)} {s:%H:%M}" for i, s in enumerate(slots, 1))
-
-    def _booking_list(self, rows, lang):
-        return "\n".join(
-            f"{i}) {self._svc_name(r['service'], lang)} – {day_label(datetime.fromisoformat(r['start_at']), lang)} "
-            f"{datetime.fromisoformat(r['start_at']):%H:%M}" for i, r in enumerate(rows, 1))
-
-    @staticmethod
-    def _reset(st: dict, mode: str = "idle", **extra) -> None:
-        """Forget the current conversation step but keep the customer's language."""
-        lang = st.get("lang", "en")
-        st.clear()
-        st.update({"mode": mode, "lang": lang, **extra})
-
-    def _welcome(self, st):
-        """Greet and list the services; a number reply then picks a service."""
-        lang = st["lang"]
-        self._reset(st, "ask_service")
-        return [t("welcome", lang, biz=self.biz["name"], services=self._services_list(lang))]
-
-    # ---------- main entry ----------
-    def handle(self, phone: str, text: str, now: datetime | None = None, name: str | None = None) -> list[str]:
+    # ================= entry point =================
+    def handle(self, phone: str, text: str | None = None, now: datetime | None = None,
+               name: str | None = None, payload: str | None = None) -> list[Reply]:
+        """One customer message in (typed `text` or a tapped button `payload`), replies out."""
         now = (now or datetime.now(self.biz["tz"])).replace(tzinfo=None, second=0, microsecond=0)
-        st = self.store.get_state(phone) or {"mode": "idle"}
-        p = parse(text, self.biz, now)
-        # Follow the customer's language, but a bare "ok" or "2" should not switch it.
-        if p["lang"] and (p["intent"] not in ("choice", "yes", "no") or "lang" not in st):
-            st["lang"] = p["lang"]
-        st.setdefault("lang", "en")
-        replies = self._route(phone, name, st, p, text, now)
+        st = self.store.get_state(phone) or {}
+        ctx = _Ctx(phone, name, now, st)
+
+        if text and not payload:
+            payload = self._payload_from_text(ctx, text)
+        replies = self._dispatch(ctx, payload or "menu") if payload != "" else []
+
+        # remember the buttons we just showed, so a typed "2" can pick the second one
+        if replies:
+            st["buttons"] = [b.id for b in replies[-1].buttons]
         self.store.save_state(phone, st, now)
         return replies
 
-    def _route(self, phone, name, st, p, text, now):
-        lang, mode, intent = st["lang"], st.get("mode", "idle"), p["intent"]
+    # ================= typed messages =================
+    def _payload_from_text(self, ctx, text: str) -> str:
+        st = ctx.st
+        low = text.strip().lower()
+        if st.get("mode") == "handoff":
+            return "menu" if low in MENU_WORDS else ""  # "" = stay quiet, the shop is answering
+        if low in MENU_WORDS:
+            return "menu"
 
-        if mode == "handoff":
-            if text.strip().lower() in MENU_WORDS:
-                return self._welcome(st)
-            return []  # the owner is answering this chat
+        shown = st.get("buttons", [])
+        nums = [int(n) for n in re.findall(r"\d+", low.translate(ARABIC_DIGITS))]
+        if shown and nums and re.fullmatch(r"[\d\s,+&.and ve و]+", low.translate(ARABIC_DIGITS)):
+            if len(nums) == 1 and 1 <= nums[0] <= len(shown):
+                return shown[nums[0] - 1]
+            package = self._package(shown, nums)
+            if package:
+                return package
 
+        p = parse(text, self.biz, ctx.now)
+        if p["lang"]:
+            st["lang"] = p["lang"]
+        intent = p["intent"]
+        confirm = next((b for b in shown if b.startswith("ok:")), None)
+        if intent == "yes" and confirm:
+            return confirm
+        if intent == "no" and confirm:
+            return "day:" + confirm[3:13]
+        if intent in ("cancel", "reschedule", "list"):
+            return "mine"
         if intent == "human":
-            self._reset(st, "handoff")
-            return [t("human", lang)]
-        if intent == "cancel":
-            return self._start_pick(phone, st, now, "cancel")
-        if intent == "reschedule" and mode not in ("pick_slot", "confirm_slot"):
-            return self._start_pick(phone, st, now, "change")
-        if intent == "list":
-            rows = self.store.upcoming_for_phone(phone, now)
-            self._reset(st)
-            return [t("your_bookings", lang, options=self._booking_list(rows, lang)) if rows else t("no_bookings", lang)]
+            return "human"
+        if p["service"] or p["date"] or p["time"] or p["part"] or intent == "book":
+            return self._shortcut(ctx, p)
+        return "menu"
 
-        has_info = any(p.get(k) for k in ("service", "date", "time", "part"))
-
-        if intent == "greet" and not has_info:
-            return self._welcome(st)
-
-        if mode == "pick_slot":
-            if intent == "choice":
-                opts = st.get("options", [])
-                if 1 <= p["choice"] <= len(opts):
-                    return self._book(phone, name, st, datetime.fromisoformat(opts[p["choice"] - 1]), now)
-                return [t("pick_number", lang)]
-            if not has_info:
-                return [t("pick_number", lang)]
-        if mode == "confirm_slot":
-            if intent == "yes" or (intent == "choice" and p["choice"] == 1):
-                return self._book(phone, name, st, datetime.fromisoformat(st["options"][0]), now)
-            if intent == "no" and not has_info:
-                st["time"] = None
-                return self._offer(st, now)
-        if mode in ("pick_cancel", "pick_change") and intent == "choice":
-            ids = st.get("targets", [])
-            if not 1 <= p["choice"] <= len(ids):
-                return [t("pick_number", lang)]
-            return self._picked(st, ids[p["choice"] - 1])
-        if mode == "confirm_cancel":
-            if intent == "yes":
-                self.store.cancel_booking(st["target"])
-                self._reset(st)
-                return [t("cancelled", lang)]
-            if intent == "no":
-                self._reset(st)
-                return [t("kept", lang)]
-        if mode == "ask_service" and not p.get("service"):
-            picked = self._services_from_numbers(text)
-            if picked:
-                p["service"], has_info = picked, True
-            elif not has_info:
-                return [t("service_hint", lang, services=self._services_list(lang))]
-
-        if intent == "book" or has_info or mode in ("ask_service", "ask_date", "pick_slot", "confirm_slot"):
-            for k in ("service", "date", "time", "part"):
-                if p.get(k):
-                    st[k] = p[k]
-            if p.get("date") and not p.get("time"):
-                st["time"] = None  # a new day resets an old exact time
-            return self._next_booking_step(st, now)
-
-        return self._welcome(st)
-
-    def _services_from_numbers(self, text: str) -> str | None:
-        """Read "2", "1 and 2" or "1,2" as a service. Two numbers that make up a
-        package (see "includes" in business.json) select that package."""
-        svcs = self.biz["services"]
-        nums = {int(n) for n in re.findall(r"\d+", text.translate(ARABIC_DIGITS))}
-        if not nums or not all(1 <= n <= len(svcs) for n in nums):
+    def _package(self, shown: list[str], nums: list[int]) -> str | None:
+        """'1 and 2' on the service list means the package that contains both (see "includes")."""
+        if not all(1 <= n <= len(shown) for n in nums):
             return None
-        ids = {svcs[n - 1]["id"] for n in nums}
-        if len(ids) == 1:
-            return ids.pop()
-        for svc in svcs:
-            if set(svc.get("includes", [])) == ids:
-                return svc["id"]
+        picked = {shown[n - 1].removeprefix("svc:") for n in nums}
+        for svc in self.biz["services"]:
+            if set(svc.get("includes", [])) == picked:
+                return f"svc:{svc['id']}"
         return None
 
-    # ---------- booking ----------
-    def _next_booking_step(self, st, now):
-        lang = st["lang"]
-        if not st.get("service"):
-            if len(self.services) == 1:
-                st["service"] = next(iter(self.services))
-            else:
-                st["mode"] = "ask_service"
-                return [t("ask_service", lang, services=self._services_list(lang))]
-        if not st.get("date"):
-            st["mode"] = "ask_date"
-            return [t("ask_date", lang)]
-        day = date.fromisoformat(st["date"])
-        if day < now.date():
-            st["date"] = None
-            st["mode"] = "ask_date"
-            return [t("ask_date", lang)]
-        limit = self.biz.get("booking_days_ahead", 14)
-        if day > now.date() + timedelta(days=limit):
-            st["date"], st["mode"] = None, "ask_date"
-            return [t("too_far", lang, n=limit)]
-        if not self.store.opening_hours(day):
-            st["date"], st["mode"] = None, "ask_date"
-            return [t("closed", lang, day=day_label(day, lang).split()[0])]
-        return self._offer(st, now)
+    def _shortcut(self, ctx, p) -> str:
+        """Turn a typed request into the furthest screen we can jump to."""
+        st = ctx.st
+        st["want"] = {k: p[k] for k in ("date", "time", "part") if p.get(k)}
+        if p["service"]:
+            return f"svc:{p['service']}"
+        if st.get("service") and st["want"]:
+            return f"svc:{st['service']}"
+        return "book"
 
-    def _offer(self, st, now):
-        lang, sid = st["lang"], st["service"]
-        minutes = self.services[sid]["minutes"]
-        day = date.fromisoformat(st["date"])
-        slots = self.store.free_slots(day, minutes, now)
-        svc = self._svc_name(sid, lang)
-
-        if st.get("time"):
-            want = datetime.combine(day, datetime.strptime(st["time"], "%H:%M").time())
-            if want in slots:
-                st["mode"], st["options"] = "confirm_slot", [want.isoformat()]
-                return [t("offer_exact", lang, time=st["time"], day=day_label(day, lang), service=svc)]
-            slots = sorted(slots, key=lambda s: abs((s - want).total_seconds()))[:3]
-            slots.sort()
-        elif st.get("part"):
-            lo, hi = PART_RANGES[st["part"]]
-            in_part = [s for s in slots if lo <= s.hour < hi]
-            slots = in_part or slots
-
-        if slots:
-            slots = slots[:3]
-            st["mode"], st["options"] = "pick_slot", [s.isoformat() for s in slots]
-            return [t("offer", lang, service=svc, day=day_label(day, lang), options=self._slot_list(slots, lang))]
-
-        # the day is full: look at the next days
-        found, d = [], day
-        for _ in range(self.biz.get("booking_days_ahead", 14)):
-            d += timedelta(days=1)
-            found += self.store.free_slots(d, minutes, now)[: 3 - len(found)]
-            if len(found) >= 3:
-                break
-        if not found:
-            self._reset(st)
-            return [t("nothing_free", lang)]
-        st["mode"], st["options"] = "pick_slot", [s.isoformat() for s in found]
-        return [t("no_slots", lang, day=day_label(day, lang), options=self._slot_list(found, lang))]
-
-    def _book(self, phone, name, st, start, now):
-        lang, sid = st["lang"], st["service"]
+    # ================= buttons =================
+    def _dispatch(self, ctx, payload: str) -> list[Reply]:
+        kind, _, arg = payload.partition(":")
+        handler = {
+            "menu": self._menu, "book": self._services, "svc": self._service_chosen,
+            "day": self._times, "later": self._later_times, "time": self._confirm, "ok": self._book,
+            "mine": self._my_bookings, "bk": self._booking_actions, "cancel": self._cancel,
+            "move": self._move, "human": self._human,
+        }.get(kind)
         try:
-            self.store.create_booking(phone, name, sid, start, self.services[sid]["minutes"], now)
+            return handler(ctx, arg) if handler else self._expired(ctx)
+        except (ValueError, KeyError):  # an old or edited button: re-check and start over
+            return self._expired(ctx)
+
+    def _menu(self, ctx, _=""):
+        lang = ctx.lang
+        ctx.st.clear()
+        ctx.st["lang"] = lang
+        return [Reply(t("menu", lang, biz=self.biz["name"]), [
+            Button("book", t("btn_book", lang)),
+            Button("mine", t("btn_mine", lang)),
+            Button("human", t("btn_human", lang)),
+        ])]
+
+    def _expired(self, ctx, _=""):
+        return [Reply(t("expired", ctx.lang))] + self._menu(ctx)
+
+    def _human(self, ctx, _=""):
+        ctx.st.clear()
+        ctx.st.update({"lang": ctx.lang, "mode": "handoff"})
+        return [Reply(t("human", ctx.lang), [Button("menu", t("btn_menu", ctx.lang))])]
+
+    # ---------- booking ----------
+    def _services(self, ctx, _=""):
+        lang = ctx.lang
+        ctx.st.pop("reschedule", None)
+        return [Reply(t("pick_service", lang), [
+            Button(f"svc:{s['id']}", self._name(s["id"], lang),
+                   t("service_row", lang, minutes=s["minutes"], price=s["price"]))
+            for s in self.biz["services"]
+        ])]
+
+    def _service_chosen(self, ctx, service_id: str):
+        if service_id not in self.services:
+            raise ValueError(service_id)
+        ctx.st["service"] = service_id
+        want = ctx.st.pop("want", None) or {}
+        day = date.fromisoformat(want["date"]) if want.get("date") else None
+        if day and self._bookable_day(day, ctx.now):
+            if want.get("time"):
+                start = datetime.combine(day, datetime.strptime(want["time"], "%H:%M").time())
+                if start in self._free(day, ctx):
+                    return self._confirm(ctx, start.isoformat())
+            if want.get("part"):
+                after = datetime.combine(day, datetime.min.time()) + timedelta(hours=PART_START[want["part"]])
+                return self._times(ctx, day.isoformat(), after=after - timedelta(minutes=1))
+            return self._times(ctx, day.isoformat())
+        return self._days(ctx)
+
+    def _days(self, ctx):
+        lang, sid = ctx.lang, ctx.st["service"]
+        days = []
+        d = ctx.now.date()
+        last = d + timedelta(days=self.biz.get("booking_days_ahead", 14))
+        while d <= last and len(days) < MAX_DAYS_SHOWN:
+            if self._free(d, ctx):
+                days.append(d)
+            d += timedelta(days=1)
+        if not days:
+            return [Reply(t("no_days", lang, n=self.biz.get("booking_days_ahead", 14)),
+                          [Button("human", t("btn_human", lang)), Button("menu", t("btn_menu", lang))])]
+        return [Reply(t("pick_day", lang, service=self._name(sid, lang)),
+                      [Button(f"day:{d.isoformat()}", day_button(d, ctx.now.date(), lang)) for d in days])]
+
+    def _times(self, ctx, day_iso: str, after: datetime | None = None, note: str | None = None):
+        lang = ctx.lang
+        if "service" not in ctx.st:
+            return self._services(ctx)
+        day = date.fromisoformat(day_iso)
+        if not self._bookable_day(day, ctx.now):
+            raise ValueError(day_iso)
+        slots = [s for s in self._free(day, ctx) if after is None or s > after]
+        if not slots:
+            return [Reply(t("day_full", lang, day=day_label(day, lang)))] + self._days(ctx)
+        shown = slots[:MAX_TIMES_SHOWN]
+        buttons = [Button(f"time:{s.isoformat()}", f"{s:%H:%M}") for s in shown]
+        if len(slots) > len(shown):
+            buttons.append(Button(f"later:{shown[-1].isoformat()}", t("btn_later", lang)))
+        buttons.append(Button(f"svc:{ctx.st['service']}", t("btn_other_day", lang)))
+        text = t("pick_time", lang, service=self._name(ctx.st["service"], lang), day=day_label(day, lang))
+        return [Reply(f"{note}\n{text}" if note else text, buttons)]
+
+    def _later_times(self, ctx, last_shown_iso: str):
+        last = datetime.fromisoformat(last_shown_iso)
+        return self._times(ctx, last.date().isoformat(), after=last)
+
+    def _confirm(self, ctx, start_iso: str):
+        lang, sid = ctx.lang, ctx.st["service"]
+        start = datetime.fromisoformat(start_iso)
+        if start not in self._free(start.date(), ctx):
+            return self._times(ctx, start.date().isoformat(), note=t("slot_gone", lang))
+        return [Reply(t("confirm", lang, service=self._name(sid, lang), day=day_label(start, lang),
+                        time=f"{start:%H:%M}", price=self.services[sid]["price"]), [
+            Button(f"ok:{start.isoformat()}", t("btn_confirm", lang)),
+            Button(f"day:{start.date().isoformat()}", t("btn_other_time", lang)),
+            Button("menu", t("btn_menu", lang)),
+        ])]
+
+    def _book(self, ctx, start_iso: str):
+        lang, st = ctx.lang, ctx.st
+        sid = st["service"]
+        start = datetime.fromisoformat(start_iso)
+        if not self._bookable_day(start.date(), ctx.now) or start <= ctx.now:
+            raise ValueError(start_iso)
+        moving = st.get("reschedule")
+        if moving:  # free the old time first, so a move to an overlapping time is possible
+            self._own_booking(ctx, str(moving))
+            self.store.cancel_booking(moving)
+        try:
+            self.store.create_booking(ctx.phone, ctx.name, sid, start, self.services[sid]["minutes"], ctx.now)
         except SlotTaken:
-            st["time"] = None
-            st["date"] = start.date().isoformat()
-            replies = self._offer(st, now)
-            opts = [datetime.fromisoformat(o) for o in st.get("options", [])]
-            return [t("slot_gone", lang, options=self._slot_list(opts, lang))] if opts else replies
-        key = "booked"
-        if st.get("reschedule"):
-            self.store.cancel_booking(st["reschedule"])
-            key = "rescheduled"
-        self._reset(st)
-        return [t(key, lang, service=self._svc_name(sid, lang), day=day_label(start, lang), time=f"{start:%H:%M}")]
+            if moving:
+                self.store.restore_booking(moving)
+            return self._times(ctx, start.date().isoformat(), note=t("slot_gone", lang))
+        key = "rescheduled" if moving else "booked"
+        st.clear()
+        st["lang"] = lang
+        return [Reply(t(key, lang, service=self._name(sid, lang), day=day_label(start, lang), time=f"{start:%H:%M}"),
+                      [Button("mine", t("btn_mine", lang)), Button("menu", t("btn_menu", lang))])]
 
-    # ---------- cancel / change ----------
-    def _start_pick(self, phone, st, now, kind):
-        lang = st["lang"]
-        rows = self.store.upcoming_for_phone(phone, now)
-        self._reset(st)
+    # ---------- my bookings ----------
+    def _my_bookings(self, ctx, _=""):
+        lang = ctx.lang
+        rows = self.store.upcoming_for_phone(ctx.phone, ctx.now)
         if not rows:
-            return [t("no_bookings", lang)]
-        st["kind"] = kind
-        if len(rows) == 1:
-            return self._picked(st, rows[0]["id"])
-        st["mode"] = "pick_cancel" if kind == "cancel" else "pick_change"
-        st["targets"] = [r["id"] for r in rows]
-        return [t("which_cancel" if kind == "cancel" else "which_change", lang,
-                  options=self._booking_list(rows, lang))]
+            return [Reply(t("no_bookings", lang), [Button("book", t("btn_book", lang)),
+                                                   Button("menu", t("btn_menu", lang))])]
+        buttons = []
+        for r in rows[:9]:
+            start = datetime.fromisoformat(r["start_at"])
+            buttons.append(Button(f"bk:{r['id']}", f"{day_button(start.date(), ctx.now.date(), lang)} {start:%H:%M}",
+                                  self._name(r["service"], lang)))
+        buttons.append(Button("menu", t("btn_menu", lang)))
+        return [Reply(t("my_list", lang), buttons)]
 
-    def _picked(self, st, booking_id):
-        lang, kind = st["lang"], st.get("kind", "cancel")
-        row = self.store.get_booking(booking_id)
+    def _own_booking(self, ctx, booking_id: str):
+        row = self.store.get_booking(int(booking_id))
+        if not row or row["phone"] != ctx.phone or row["status"] != "booked":
+            raise ValueError(booking_id)
+        return row
+
+    def _booking_actions(self, ctx, booking_id: str):
+        lang = ctx.lang
+        row = self._own_booking(ctx, booking_id)
         start = datetime.fromisoformat(row["start_at"])
-        if kind == "cancel":
-            st.update({"mode": "confirm_cancel", "target": booking_id})
-            return [t("confirm_cancel", lang, service=self._svc_name(row["service"], lang),
-                      day=day_label(start, lang), time=f"{start:%H:%M}")]
-        self._reset(st, "ask_date", service=row["service"], reschedule=booking_id)
-        return [t("change_when", lang)]
+        return [Reply(t("booking_actions", lang, service=self._name(row["service"], lang),
+                        day=day_label(start, lang), time=f"{start:%H:%M}"), [
+            Button(f"cancel:{row['id']}", t("btn_cancel", lang)),
+            Button(f"move:{row['id']}", t("btn_change", lang)),
+            Button("mine", t("btn_back", lang)),
+        ])]
 
-    # ---------- reminders ----------
+    def _cancel(self, ctx, booking_id: str):
+        lang = ctx.lang
+        row = self._own_booking(ctx, booking_id)
+        self.store.cancel_booking(row["id"])
+        start = datetime.fromisoformat(row["start_at"])
+        return [Reply(t("cancelled", lang, service=self._name(row["service"], lang),
+                        day=day_label(start, lang), time=f"{start:%H:%M}"),
+                      [Button("book", t("btn_book", lang)), Button("menu", t("btn_menu", lang))])]
+
+    def _move(self, ctx, booking_id: str):
+        row = self._own_booking(ctx, booking_id)
+        ctx.st.update({"service": row["service"], "reschedule": row["id"]})
+        return self._days(ctx)
+
+    # ================= helpers =================
+    def _name(self, sid: str, lang: str) -> str:
+        names = self.services[sid]["names"]
+        return names.get(lang, names["en"])
+
+    def _bookable_day(self, day: date, now: datetime) -> bool:
+        limit = now.date() + timedelta(days=self.biz.get("booking_days_ahead", 14))
+        return now.date() <= day <= limit and self.store.opening_hours(day) is not None
+
+    def _free(self, day: date, ctx) -> list[datetime]:
+        minutes = self.services[ctx.st["service"]]["minutes"]
+        return self.store.free_slots(day, minutes, ctx.now, ignore_id=ctx.st.get("reschedule"))
+
     def reminder_text(self, row) -> str:
-        st = self.store.get_state(row["phone"])
-        lang = st.get("lang", "en")
+        lang = self.store.get_state(row["phone"]).get("lang", "en")
         start = datetime.fromisoformat(row["start_at"])
-        return t("reminder", lang, service=self._svc_name(row["service"], lang), biz=self.biz["name"],
+        return t("reminder", lang, service=self._name(row["service"], lang), biz=self.biz["name"],
                  day=day_label(start, lang), time=f"{start:%H:%M}")
+
+
+class _Ctx:
+    """Everything one message needs: who, when, and their saved conversation state."""
+
+    def __init__(self, phone, name, now, st):
+        self.phone, self.name, self.now, self.st = phone, name, now, st
+
+    @property
+    def lang(self) -> str:
+        return self.st.get("lang") or "en"

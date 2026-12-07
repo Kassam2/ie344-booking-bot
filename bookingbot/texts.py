@@ -1,125 +1,114 @@
-"""Reply texts in English, Turkish and Arabic."""
+"""Reply texts and button labels in English, Turkish and Arabic.
+
+WhatsApp limits button titles to 20 characters and list rows to 24,
+so labels here are kept short.
+"""
 
 T = {
-    "welcome": {
-        "en": "Hi! I'm the booking assistant of {biz}. I can book, change or cancel an appointment for you.\nOur services:\n{services}\nReply with a number, or just tell me what you need (e.g. \"haircut tomorrow at 5\").",
-        "tr": "Merhaba! {biz} randevu asistanıyım. Randevu alabilir, değiştirebilir veya iptal edebilirim.\nHizmetlerimiz:\n{services}\nNumara yazın veya ne istediğinizi söyleyin (ör. \"yarın 5'te saç kesimi\").",
-        "ar": "أهلاً! أنا مساعد الحجز في {biz}. أقدر أحجز لك موعد، أغيّره أو ألغيه.\nخدماتنا:\n{services}\nاكتب رقم الخدمة أو قل لي شو بدك (مثلاً: \"قص شعر بكرة الساعة ٥\").",
+    # ---------- main menu ----------
+    "menu": {
+        "en": "Hi! This is {biz}. What would you like to do?",
+        "tr": "Merhaba! {biz}. Ne yapmak istersiniz?",
+        "ar": "أهلاً! هنا {biz}. شو بتحب تعمل؟",
     },
-    "ask_service": {
-        "en": "Which service would you like?\n{services}",
-        "tr": "Hangi hizmeti istersiniz?\n{services}",
-        "ar": "أي خدمة بدك؟\n{services}",
+    "btn_book": {"en": "Book", "tr": "Randevu al", "ar": "حجز موعد"},
+    "btn_mine": {"en": "My bookings", "tr": "Randevularım", "ar": "حجوزاتي"},
+    "btn_human": {"en": "Talk to the shop", "tr": "İşletmeye yaz", "ar": "كلم المحل"},
+    "btn_menu": {"en": "Main menu", "tr": "Ana menü", "ar": "القائمة"},
+    "btn_back": {"en": "Back", "tr": "Geri", "ar": "رجوع"},
+    "btn_choose": {"en": "Choose", "tr": "Seç", "ar": "اختر"},
+
+    # ---------- booking ----------
+    "pick_service": {
+        "en": "Which service?",
+        "tr": "Hangi hizmet?",
+        "ar": "أي خدمة؟",
     },
-    "service_hint": {
-        "en": "Sorry, I didn't get that. Please reply with the number of a service:\n{services}",
-        "tr": "Anlayamadım. Lütfen bir hizmetin numarasını yazın:\n{services}",
-        "ar": "عذراً، لم أفهم. من فضلك اكتب رقم الخدمة:\n{services}",
+    "service_row": {"en": "{minutes} min · {price} TL", "tr": "{minutes} dk · {price} TL", "ar": "{minutes} د · {price} ليرة"},
+    "pick_day": {
+        "en": "{service}. Which day?",
+        "tr": "{service}. Hangi gün?",
+        "ar": "{service}. أي يوم؟",
     },
-    "ask_date": {
-        "en": "What day works for you? (e.g. today, tomorrow, Friday, 14/12)",
-        "tr": "Hangi gün uygun? (ör. bugün, yarın, cuma, 14/12)",
-        "ar": "أي يوم يناسبك؟ (مثلاً: اليوم، بكرة، الجمعة، 14/12)",
+    "no_days": {
+        "en": "Sorry, there are no free times in the next {n} days. Please write \"Talk to the shop\".",
+        "tr": "Üzgünüz, önümüzdeki {n} gün boş saat yok. Lütfen işletmeye yazın.",
+        "ar": "عذراً، لا توجد أوقات متاحة في الأيام الـ{n} القادمة. تواصل مع المحل من فضلك.",
     },
-    "closed": {
-        "en": "Sorry, we are closed on {day}. Please choose another day.",
-        "tr": "Üzgünüz, {day} günü kapalıyız. Lütfen başka bir gün seçin.",
-        "ar": "عذراً، نحن مغلقون يوم {day}. اختر يوماً آخر من فضلك.",
+    "pick_time": {
+        "en": "{service} on {day}. Pick a time:",
+        "tr": "{day}, {service}. Bir saat seçin:",
+        "ar": "{service} يوم {day}. اختر الوقت:",
     },
-    "too_far": {
-        "en": "We take bookings up to {n} days ahead. Please choose an earlier day.",
-        "tr": "En fazla {n} gün sonrası için randevu alıyoruz. Lütfen daha yakın bir gün seçin.",
-        "ar": "نستقبل الحجوزات حتى {n} يوماً مقدماً فقط. اختر يوماً أقرب من فضلك.",
+    "day_full": {
+        "en": "Sorry, {day} is full. Please pick another day.",
+        "tr": "Üzgünüz, {day} dolu. Lütfen başka bir gün seçin.",
+        "ar": "عذراً، يوم {day} محجوز بالكامل. اختر يوماً آخر.",
     },
-    "no_slots": {
-        "en": "Sorry, {day} is full. Next free times:\n{options}\nReply with a number.",
-        "tr": "Üzgünüz, {day} dolu. En yakın boş saatler:\n{options}\nNumara ile cevap verin.",
-        "ar": "عذراً، {day} محجوز بالكامل. أقرب أوقات متاحة:\n{options}\nرد برقم.",
+    "btn_later": {"en": "Later times →", "tr": "Daha geç →", "ar": "أوقات لاحقة ←"},
+    "btn_other_day": {"en": "Other day", "tr": "Başka gün", "ar": "يوم آخر"},
+    "confirm": {
+        "en": "Please confirm:\n{service}\n{day} at {time}\n{price} TL",
+        "tr": "Lütfen onaylayın:\n{service}\n{day}, saat {time}\n{price} TL",
+        "ar": "أكّد الحجز من فضلك:\n{service}\n{day} الساعة {time}\n{price} ليرة",
     },
-    "nothing_free": {
-        "en": "Sorry, there are no free times soon. The owner will contact you.",
-        "tr": "Üzgünüz, yakın zamanda boş saat yok. İşletme sahibi size ulaşacak.",
-        "ar": "عذراً، لا توجد أوقات متاحة قريباً. صاحب المحل سيتواصل معك.",
-    },
-    "offer": {
-        "en": "Free times for {service} on {day}:\n{options}\nReply with a number.",
-        "tr": "{day} için {service} boş saatler:\n{options}\nNumara ile cevap verin.",
-        "ar": "الأوقات المتاحة لـ{service} يوم {day}:\n{options}\nرد برقم.",
-    },
-    "offer_exact": {
-        "en": "{time} on {day} is free for {service}. Shall I book it? (yes / no)",
-        "tr": "{day} saat {time} {service} için uygun. Rezerve edeyim mi? (evet / hayır)",
-        "ar": "الساعة {time} يوم {day} متاحة لـ{service}. أحجزها؟ (نعم / لا)",
-    },
+    "btn_confirm": {"en": "Confirm", "tr": "Onayla", "ar": "تأكيد"},
+    "btn_other_time": {"en": "Other time", "tr": "Başka saat", "ar": "وقت آخر"},
     "booked": {
-        "en": "✅ Booked! {service} on {day} at {time}. See you then! Reply \"cancel\" if you need to cancel.",
-        "tr": "✅ Randevunuz alındı! {day} saat {time}, {service}. Görüşmek üzere! İptal için \"iptal\" yazın.",
-        "ar": "✅ تم الحجز! {service} يوم {day} الساعة {time}. نراك قريباً! للإلغاء اكتب \"إلغاء\".",
+        "en": "✅ Booked! {service}, {day} at {time}. See you then!",
+        "tr": "✅ Randevunuz alındı! {service}, {day} saat {time}. Görüşmek üzere!",
+        "ar": "✅ تم الحجز! {service}، {day} الساعة {time}. نراك قريباً!",
     },
     "rescheduled": {
-        "en": "✅ Changed! Your new time: {service} on {day} at {time}.",
-        "tr": "✅ Değiştirildi! Yeni randevunuz: {day} saat {time}, {service}.",
-        "ar": "✅ تم التغيير! موعدك الجديد: {service} يوم {day} الساعة {time}.",
+        "en": "✅ Changed! New time: {service}, {day} at {time}.",
+        "tr": "✅ Değiştirildi! Yeni saat: {service}, {day} saat {time}.",
+        "ar": "✅ تم التغيير! الموعد الجديد: {service}، {day} الساعة {time}.",
     },
     "slot_gone": {
-        "en": "Sorry, that time was just taken. Please choose another:\n{options}",
-        "tr": "Üzgünüz, o saat az önce doldu. Lütfen başka birini seçin:\n{options}",
-        "ar": "عذراً، هذا الوقت انحجز للتو. اختر وقتاً آخر:\n{options}",
+        "en": "Sorry, that time was just taken. Please pick another one:",
+        "tr": "Üzgünüz, o saat az önce doldu. Lütfen başka bir saat seçin:",
+        "ar": "عذراً، هذا الوقت انحجز للتو. اختر وقتاً آخر:",
     },
-    "pick_number": {
-        "en": "Please reply with one of the numbers above.",
-        "tr": "Lütfen yukarıdaki numaralardan biriyle cevap verin.",
-        "ar": "من فضلك رد بأحد الأرقام أعلاه.",
+    "expired": {
+        "en": "That option is no longer available. Let's start again.",
+        "tr": "Bu seçenek artık geçerli değil. Baştan başlayalım.",
+        "ar": "هذا الخيار لم يعد متاحاً. لنبدأ من جديد.",
+    },
+
+    # ---------- my bookings ----------
+    "my_list": {
+        "en": "Your bookings. Tap one to cancel or change it:",
+        "tr": "Randevularınız. İptal veya değişiklik için birine dokunun:",
+        "ar": "حجوزاتك. اضغط على حجز لإلغائه أو تغييره:",
     },
     "no_bookings": {
-        "en": "You have no upcoming bookings. Would you like to book one?",
-        "tr": "Yaklaşan randevunuz yok. Randevu almak ister misiniz?",
-        "ar": "ليس لديك حجوزات قادمة. هل تريد أن تحجز؟",
+        "en": "You have no upcoming bookings.",
+        "tr": "Yaklaşan randevunuz yok.",
+        "ar": "ليس لديك حجوزات قادمة.",
     },
-    "your_bookings": {
-        "en": "Your bookings:\n{options}",
-        "tr": "Randevularınız:\n{options}",
-        "ar": "حجوزاتك:\n{options}",
+    "booking_actions": {
+        "en": "{service}\n{day} at {time}\nWhat would you like to do?",
+        "tr": "{service}\n{day}, saat {time}\nNe yapmak istersiniz?",
+        "ar": "{service}\n{day} الساعة {time}\nشو بتحب تعمل؟",
     },
-    "which_cancel": {
-        "en": "Which booking should I cancel?\n{options}\nReply with a number.",
-        "tr": "Hangi randevuyu iptal edeyim?\n{options}\nNumara ile cevap verin.",
-        "ar": "أي حجز أُلغي؟\n{options}\nرد برقم.",
-    },
-    "which_change": {
-        "en": "Which booking do you want to change?\n{options}\nReply with a number.",
-        "tr": "Hangi randevuyu değiştirmek istiyorsunuz?\n{options}\nNumara ile cevap verin.",
-        "ar": "أي حجز تريد تغييره؟\n{options}\nرد برقم.",
-    },
-    "confirm_cancel": {
-        "en": "Cancel {service} on {day} at {time}? (yes / no)",
-        "tr": "{day} saat {time} {service} randevusu iptal edilsin mi? (evet / hayır)",
-        "ar": "إلغاء {service} يوم {day} الساعة {time}؟ (نعم / لا)",
-    },
+    "btn_cancel": {"en": "Cancel it", "tr": "İptal et", "ar": "إلغاء الحجز"},
+    "btn_change": {"en": "Change time", "tr": "Saati değiştir", "ar": "تغيير الوقت"},
     "cancelled": {
-        "en": "❌ Your booking is cancelled. Write any time to book again.",
-        "tr": "❌ Randevunuz iptal edildi. Tekrar randevu için istediğiniz zaman yazın.",
-        "ar": "❌ تم إلغاء حجزك. راسلنا في أي وقت لتحجز من جديد.",
+        "en": "❌ Cancelled: {service}, {day} at {time}.",
+        "tr": "❌ İptal edildi: {service}, {day} saat {time}.",
+        "ar": "❌ تم الإلغاء: {service}، {day} الساعة {time}.",
     },
-    "kept": {
-        "en": "OK, nothing changed. Anything else?",
-        "tr": "Tamam, bir şey değişmedi. Başka bir şey?",
-        "ar": "تمام، لم يتغير شيء. شي ثاني؟",
-    },
-    "change_when": {
-        "en": "OK. What new day and time would you like?",
-        "tr": "Tamam. Yeni gün ve saat ne olsun?",
-        "ar": "تمام. أي يوم ووقت جديد يناسبك؟",
-    },
+
+    # ---------- other ----------
     "human": {
-        "en": "OK, I've told the owner. They will reply to you here soon. (Write \"menu\" to talk to the bot again.)",
-        "tr": "Tamam, işletme sahibine haber verdim. Size buradan yakında dönecek. (Bota dönmek için \"menu\" yazın.)",
-        "ar": "تمام، أبلغت صاحب المحل وسيرد عليك هنا قريباً. (اكتب \"menu\" للرجوع إلى المساعد.)",
+        "en": "OK, the shop will reply to you here soon. Tap below to go back to the menu.",
+        "tr": "Tamam, işletme size buradan yakında dönecek. Menüye dönmek için aşağıya dokunun.",
+        "ar": "تمام، المحل سيرد عليك هنا قريباً. اضغط تحت للرجوع إلى القائمة.",
     },
     "reminder": {
-        "en": "⏰ Reminder: {service} at {biz} on {day} at {time}. Reply \"cancel\" if you can't come.",
-        "tr": "⏰ Hatırlatma: {biz}, {day} saat {time}, {service}. Gelemeyecekseniz \"iptal\" yazın.",
-        "ar": "⏰ تذكير: {service} في {biz} يوم {day} الساعة {time}. إذا لا تستطيع الحضور اكتب \"إلغاء\".",
+        "en": "⏰ Reminder: {service} at {biz}, {day} at {time}. Reply \"my bookings\" to cancel or change.",
+        "tr": "⏰ Hatırlatma: {biz}, {service}, {day} saat {time}. İptal veya değişiklik için \"randevularım\" yazın.",
+        "ar": "⏰ تذكير: {service} في {biz}، {day} الساعة {time}. للإلغاء أو التغيير اكتب \"حجوزاتي\".",
     },
 }
 
@@ -128,6 +117,8 @@ DAYS = {
     "tr": ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"],
     "ar": ["الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد"],
 }
+TODAY = {"en": "Today", "tr": "Bugün", "ar": "اليوم"}
+TOMORROW = {"en": "Tomorrow", "tr": "Yarın", "ar": "بكرة"}
 
 
 def t(key: str, lang: str, **kw) -> str:
@@ -135,4 +126,16 @@ def t(key: str, lang: str, **kw) -> str:
 
 
 def day_label(d, lang: str) -> str:
+    """'Tuesday 08.12'"""
     return f"{DAYS.get(lang, DAYS['en'])[d.weekday()]} {d.day:02d}.{d.month:02d}"
+
+
+def day_button(d, today, lang: str) -> str:
+    """Short label for a day button: 'Today', 'Tomorrow' or 'Thu 10.12'."""
+    delta = (d - today).days
+    if delta == 0:
+        return TODAY.get(lang, TODAY["en"])
+    if delta == 1:
+        return TOMORROW.get(lang, TOMORROW["en"])
+    name = DAYS.get(lang, DAYS["en"])[d.weekday()]
+    return f"{name if lang == 'ar' else name[:3]} {d.day:02d}.{d.month:02d}"
