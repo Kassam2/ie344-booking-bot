@@ -14,8 +14,7 @@ import logging
 import re
 from datetime import date, datetime, timedelta
 
-import httpx
-
+from . import llm, prompts
 from .config import settings
 
 log = logging.getLogger(__name__)
@@ -224,14 +223,6 @@ def rule_parse(text: str, business: dict, now: datetime) -> dict:
     return out
 
 
-LLM_PROMPT = """You read WhatsApp messages sent to a small business ({name}) and return JSON only.
-Today is {today} ({weekday}). Services: {services}.
-Return: {{"intent": one of [book, cancel, reschedule, list, human, greet, yes, no, choice, unknown],
-"service": exactly one of the ids [{ids}] or null, "date": "YYYY-MM-DD" or null, "time": "HH:MM" (24h) or null,
-"part": morning/afternoon/evening or null, "choice": number or null, "lang": en/tr/ar}}
-Message: {text}"""
-
-
 # Last LLM problem, shown on /api/ai-check so a broken key or model is easy to spot.
 last_llm_error: str | None = None
 
@@ -245,26 +236,15 @@ def _llm_json(text: str) -> dict:
     return data
 
 
-def llm_parse(text: str, business: dict, now: datetime) -> dict | None:
+def llm_parse(text: str, business: dict, now: datetime, version: str | None = None) -> dict | None:
+    """Ask Gemini to read the message, using one of the prompt versions in prompts.py."""
     global last_llm_error
     if not settings.gemini_api_key:
         return None
-    prompt = LLM_PROMPT.format(
-        name=business["name"], today=now.date().isoformat(), weekday=now.strftime("%A"),
-        services=", ".join(f'{s["id"]} ({s["names"]["en"]})' for s in business["services"]),
-        ids=", ".join(s["id"] for s in business["services"]), text=text)
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{settings.gemini_model}:generateContent"
-    body = {"contents": [{"parts": [{"text": prompt}]}],
-            "generationConfig": {"responseMimeType": "application/json", "temperature": 0}}
+    prompt = prompts.build(version or settings.prompt_version, text, business, now)
     try:
-        try:
-            r = httpx.post(url, headers={"x-goog-api-key": settings.gemini_api_key}, timeout=6, json=body)
-        except httpx.TimeoutException:  # the free tier is sometimes slow; try once more
-            r = httpx.post(url, headers={"x-goog-api-key": settings.gemini_api_key}, timeout=8, json=body)
-        if r.status_code != 200:
-            raise RuntimeError(f"Gemini HTTP {r.status_code}: {r.text[:200]}")
-        parts = r.json()["candidates"][0]["content"]["parts"]
-        result = _llm_json("".join(p.get("text", "") for p in parts if not p.get("thought")))
+        content, _ = llm.generate([{"role": "user", "parts": [{"text": prompt}]}], json_output=True, timeout=8)
+        result = _llm_json(llm.text_of(content))
         last_llm_error = None
         return result
     except Exception as e:  # network, quota or bad JSON: fall back to rules

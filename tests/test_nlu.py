@@ -100,7 +100,7 @@ def gemini_reply(obj):
 def test_llm_fills_gaps_and_fixes_service(business, monkeypatch):
     from bookingbot import nlu
     monkeypatch.setattr(nlu.settings, "gemini_api_key", "test-key")
-    monkeypatch.setattr(nlu.httpx, "post", lambda *a, **k: gemini_reply(
+    monkeypatch.setattr(nlu.llm.httpx, "post", lambda *a, **k: gemini_reply(
         {"intent": "book", "service": "combo", "date": "2026-12-03", "time": "16:00", "lang": "en"}))
     p = nlu.parse("hair + beard tmrw around 4", business, NOW)
     assert (p["service"], p["date"], p["time"]) == ("combo", "2026-12-03", "16:00")
@@ -109,7 +109,7 @@ def test_llm_fills_gaps_and_fixes_service(business, monkeypatch):
 def test_llm_bad_values_are_ignored(business, monkeypatch):
     from bookingbot import nlu
     monkeypatch.setattr(nlu.settings, "gemini_api_key", "test-key")
-    monkeypatch.setattr(nlu.httpx, "post", lambda *a, **k: gemini_reply(
+    monkeypatch.setattr(nlu.llm.httpx, "post", lambda *a, **k: gemini_reply(
         {"intent": "book", "service": "massage", "date": "next week", "time": "25:00"}))
     p = nlu.parse("haircut tomorrow", business, NOW)
     assert (p["service"], p["date"], p["time"]) == ("haircut", "2026-12-03", None)
@@ -118,7 +118,7 @@ def test_llm_bad_values_are_ignored(business, monkeypatch):
 def test_llm_failure_falls_back_to_rules(business, monkeypatch):
     from bookingbot import nlu
     monkeypatch.setattr(nlu.settings, "gemini_api_key", "test-key")
-    monkeypatch.setattr(nlu.httpx, "post", lambda *a, **k: FakeResponse({}, status=429))
+    monkeypatch.setattr(nlu.llm.httpx, "post", lambda *a, **k: FakeResponse({}, status=429))
     assert nlu.parse("haircut at 3pm", business, NOW)["time"] == "15:00"
     assert "429" in nlu.last_llm_error
 
@@ -126,7 +126,7 @@ def test_llm_failure_falls_back_to_rules(business, monkeypatch):
 def test_complete_request_skips_the_model(business, monkeypatch):
     from bookingbot import nlu
     monkeypatch.setattr(nlu.settings, "gemini_api_key", "test-key")
-    monkeypatch.setattr(nlu.httpx, "post", lambda *a, **k: pytest.fail("model should not be called"))
+    monkeypatch.setattr(nlu.llm.httpx, "post", lambda *a, **k: pytest.fail("model should not be called"))
     assert nlu.parse("haircut tomorrow at 3pm", business, NOW)["time"] == "15:00"
 
 
@@ -143,5 +143,5 @@ def test_typos_and_short_forms(parse, text, key, expected):
 def test_llm_service_name_is_mapped_to_id(business, monkeypatch):
     from bookingbot import nlu
     monkeypatch.setattr(nlu.settings, "gemini_api_key", "test-key")
-    monkeypatch.setattr(nlu.httpx, "post", lambda *a, **k: gemini_reply({"intent": "book", "service": "Beard trim"}))
+    monkeypatch.setattr(nlu.llm.httpx, "post", lambda *a, **k: gemini_reply({"intent": "book", "service": "Beard trim"}))
     assert nlu.parse("بدي ظبط دقني الجمعة", business, NOW)["service"] == "beard"

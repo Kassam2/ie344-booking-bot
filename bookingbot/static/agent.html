@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Booking Assistant – AI agent</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <main class="layout">
+    <section class="intro">
+      <nav class="modes"><a href="/">Button bot</a><a href="/agent" class="on">AI agent</a><a href="/lab">Prompt Lab</a><a href="/admin">Owner page</a></nav>
+      <h1>AI agent mode</h1>
+      <p>Here the customer just chats. A Gemini agent decides what to do and uses <b>tools</b>
+        (find free times, book, list bookings, cancel, hand over to the owner) on the same booking database as the button bot.
+        It never books or cancels until you say <b>yes</b>. That rule is checked in code, not left to the AI.</p>
+      <p class="hint">Try:
+        <button class="sample">I need a haircut tomorrow afternoon</button>
+        <button class="sample">Cuma sakal tıraşı için boş saat var mı?</button>
+        <button class="sample">بدي قص شعر ودقن يوم السبت</button>
+        <button class="sample">What are my bookings?</button></p>
+      <h3>What the agent did (trace)</h3>
+      <div id="trace" class="trace"><p class="hint">Each tool call the agent makes will show here.</p></div>
+    </section>
+
+    <section class="phone" aria-label="Chat">
+      <header class="phone-head">
+        <div class="avatar">AI</div>
+        <div><div class="title">Booking agent</div><div class="sub">Gemini + tools</div></div>
+        <button id="reset" title="Start a new chat">New chat</button>
+      </header>
+      <div id="log" class="log" aria-live="polite"></div>
+      <form id="form" class="composer">
+        <input id="text" autocomplete="off" placeholder="Type a message" maxlength="500" required>
+        <button type="submit">Send</button>
+      </form>
+    </section>
+  </main>
+  <script src="/static/agent.js"></script>
+</body>
+</html>
