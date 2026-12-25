@@ -48,6 +48,8 @@ class Bot:
         """One customer message in (typed `text` or a tapped button `payload`), replies out."""
         now = (now or datetime.now(self.biz["tz"])).replace(tzinfo=None, second=0, microsecond=0)
         st = self.store.get_state(phone) or {}
+        if self.biz.get("reply_language"):  # the shop can fix one language for all replies
+            st["lang"] = self.biz["reply_language"]
         ctx = _Ctx(phone, name, now, st)
 
         if text and not payload:
@@ -79,7 +81,7 @@ class Bot:
                 return package
 
         p = parse(text, self.biz, ctx.now)
-        if p["lang"]:
+        if p["lang"] and not self.biz.get("reply_language"):
             st["lang"] = p["lang"]
         intent = p["intent"]
         confirm = next((b for b in shown if b.startswith("ok:")), None)

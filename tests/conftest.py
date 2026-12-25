@@ -24,7 +24,9 @@ def fresh_db_url(tmp_path) -> str:
 
 @pytest.fixture
 def business():
-    return load_business()
+    biz = load_business()
+    biz.pop("reply_language", None)  # most tests check all three languages
+    return biz
 
 
 @pytest.fixture

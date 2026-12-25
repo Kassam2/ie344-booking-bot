@@ -2,7 +2,7 @@
 
 A WhatsApp booking assistant for small service businesses (barber, salon, clinic).
 Customers **book, change and cancel appointments by tapping buttons** inside WhatsApp:
-Book → service → day → time → Confirm. It works in **English, Turkish and Arabic**.
+Book → service → day → time → Confirm. The demo shop replies in **English**; typed Turkish and Arabic messages are still understood.
 The owner gets one list of bookings and can take over any chat.
 
 Built as one combined final project for **IE344 – Start-up Projects in Engineering**, **SE421 – Prompt Engineering**
@@ -70,7 +70,7 @@ The shop itself (name, hours, services, prices) is configured in [`bookingbot/bu
 ### Features
 
 - Book, change and cancel by tapping; “My bookings” lists upcoming appointments
-- English, Turkish and Arabic
+- Replies in English (`reply_language` in `business.json`); English, Turkish and Arabic can be turned on
 - Only free times are shown; closed days are skipped; a time taken by someone else meanwhile is caught
 - Hand-over to the shop (“Talk to the shop”), back to the bot with “Main menu”
 - Daily reminder for the next day's appointments

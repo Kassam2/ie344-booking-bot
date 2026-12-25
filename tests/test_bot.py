@@ -160,3 +160,10 @@ def test_handoff(bot):
 def test_customers_do_not_share_state(bot):
     bot.handle("A", "haircut tomorrow at 3pm", NOW)
     assert "Booked" not in bot.handle("B", "yes", NOW)[0].text
+
+
+def test_reply_language_setting_answers_in_english(store, business):
+    from bookingbot.bot import Bot
+    business = {**business, "reply_language": "en"}
+    replies = Bot(store, business).handle("905550000009", "Merhaba", NOW)
+    assert replies[0].buttons[0].title == "Book"
