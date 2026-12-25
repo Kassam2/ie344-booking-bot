@@ -1,6 +1,7 @@
 {
   "name": "Demo Barber Shop",
   "timezone": "Europe/Istanbul",
+  "reply_language": "en",
   "slot_minutes": 30,
   "booking_days_ahead": 14,
   "hours": {
