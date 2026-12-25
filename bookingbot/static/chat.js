@@ -96,6 +96,21 @@ document.getElementById("reset").addEventListener("click", () => {
 fetch("/api/business").then((r) => r.json()).then((biz) => {
   document.getElementById("biz-name").textContent = biz.name;
   document.getElementById("chat-title").textContent = biz.name;
+  const list = document.getElementById("services");
+  biz.services.forEach((s) => {
+    const li = document.createElement("li");
+    const name = document.createElement("span");
+    name.textContent = `${s.names.en} · ${s.minutes} min`;
+    const price = document.createElement("span");
+    price.className = "price";
+    price.textContent = `₺${s.price}`;
+    li.append(name, price);
+    list.appendChild(li);
+  });
+  const fmt = (h) => (h ? `${h[0]}–${h[1]}` : "closed");
+  document.getElementById("hours").textContent =
+    `Mon–Fri ${fmt(biz.hours.mon)} · Sat ${fmt(biz.hours.sat)} · Sun ${fmt(biz.hours.sun)}`;
+  document.getElementById("shop").hidden = false;
 });
 
 send({ payload: "menu" });
