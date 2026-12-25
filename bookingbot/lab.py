@@ -3,7 +3,7 @@ import time
 
 from . import nlu, prompts
 
-PAUSE = 4.5  # seconds between test calls (free tier: about 15 requests a minute)
+PAUSE = 4  # seconds between test calls (free tier: about 15 requests a minute)
 
 
 def parse_with(version: str, text: str, business: dict, now, retries: int = 0) -> dict:
