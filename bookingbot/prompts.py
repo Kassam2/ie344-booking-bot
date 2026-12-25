@@ -105,5 +105,19 @@ TEST_SET = [
     ("بدي ظبط دقني الجمعة", {"intent": "book", "service": "beard", "date": "2026-12-04", "time": None}),
     ("شعر ودقن السبت الساعة ١٢", {"intent": "book", "service": "combo", "date": "2026-12-05", "time": "12:00"}),
     ("بدي الغي الموعد", {"intent": "cancel", "service": None, "date": None, "time": None}),
+    # Shop conventions a model cannot know without being told: a bare hour 1-7 is p.m., "buçuk" = half past,
+    # no service is guessed, and short replies are yes/no or greetings.
+    ("haircut at 5 tomorrow", {"intent": "book", "service": "haircut", "date": "2026-12-03", "time": "17:00"}),
+    ("beard trim the day after tomorrow at half past 3", {"intent": "book", "service": "beard", "date": "2026-12-04", "time": "15:30"}),
+    ("can I come next tuesday around noon for a cut", {"intent": "book", "service": "haircut", "date": "2026-12-08", "time": "12:00"}),
+    ("trim my hair and my beard on friday at 6", {"intent": "book", "service": "combo", "date": "2026-12-04", "time": "18:00"}),
+    ("I'd like an appointment", {"intent": "book", "service": None, "date": None, "time": None}),
+    ("change my booking to saturday", {"intent": "reschedule", "service": None, "date": "2026-12-05", "time": None}),
+    ("hey there", {"intent": "greet", "service": None, "date": None, "time": None}),
+    ("sakal yarın 4 buçukta", {"intent": "book", "service": "beard", "date": "2026-12-03", "time": "16:30"}),
+    ("cuma günü saat 3'te saç", {"intent": "book", "service": "haircut", "date": "2026-12-04", "time": "15:00"}),
+    ("tamam", {"intent": "yes", "service": None, "date": None, "time": None}),
+    ("بكرة الساعة ٤ دقن", {"intent": "book", "service": "beard", "date": "2026-12-03", "time": "16:00"}),
+    ("بدي موعد", {"intent": "book", "service": None, "date": None, "time": None}),
 ]
 FIELDS = ("intent", "service", "date", "time")
