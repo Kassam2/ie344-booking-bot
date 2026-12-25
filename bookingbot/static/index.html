@@ -7,14 +7,18 @@
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
+  <header class="topbar">
+    <a class="brand" href="/"><span class="logo">✂</span> Booking Assistant</a>
+    <nav class="modes"><a href="/" class="on">Button bot</a><a href="/agent">AI agent</a><a href="/lab">Prompt Lab</a><a href="/admin">Owner page</a></nav>
+  </header>
   <main class="layout">
     <section class="intro">
-      <nav class="modes"><a href="/" class="on">Button bot</a><a href="/agent">AI agent</a><a href="/lab">Prompt Lab</a><a href="/admin">Owner page</a></nav>
+      <p class="eyebrow">Book a barber in 4 taps</p>
       <h1>WhatsApp Booking Assistant</h1>
       <p>This page runs the same bot that answers customers on WhatsApp. Book an appointment at
         <strong id="biz-name">the demo shop</strong> by tapping the buttons, just like on WhatsApp.</p>
       <div class="shop" id="shop" hidden>
-        <h3>Services <span class="badge">EN · TR · AR</span></h3>
+        <h3>Services <span class="badge">Open 6 days a week</span></h3>
         <ul id="services"></ul>
         <div class="open" id="hours"></div>
       </div>
@@ -25,8 +29,8 @@
       </ol>
       <p class="hint">You can also type a shortcut:
         <button class="sample">haircut tomorrow at 3pm</button>
-        <button class="sample">Yarın sabah sakal tıraşı</button>
-        <button class="sample">بدي احجز قص شعر يوم السبت</button></p>
+        <button class="sample">beard trim on Saturday morning</button>
+        <button class="sample">haircut and beard on Friday at 5</button></p>
       <p class="hint">Shop owner? See all bookings on the <a href="/admin">owner page</a>.</p>
     </section>
 

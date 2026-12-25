@@ -85,4 +85,4 @@ document.getElementById("reset").addEventListener("click", () => {
   turn = 0;
   bubble("New chat. Say hi or ask for a booking.", "note");
 });
-bubble("Say hi or ask for a booking, in English, Turkish or Arabic.", "note");
+bubble("Say hi or ask for a booking.", "note");
