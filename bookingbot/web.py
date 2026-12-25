@@ -13,7 +13,8 @@ from pydantic import BaseModel, Field
 from . import lab, nlu, prompts, whatsapp
 from .agent import BookingAgent
 from .bot import Bot
-from .config import Settings, load_business, settings as default_settings
+from .config import Settings, load_business
+from .config import settings as default_settings
 from .db import Database
 from .store import Store
 from .texts import day_label, t
