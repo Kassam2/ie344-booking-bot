@@ -10,7 +10,8 @@ from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import whatsapp
+from . import lab, nlu, prompts, whatsapp
+from .agent import BookingAgent
 from .bot import Bot
 from .config import Settings, load_business, settings as default_settings
 from .db import Database
@@ -19,6 +20,15 @@ from .texts import day_label, t
 
 STATIC = Path(__file__).resolve().parent / "static"
 log = logging.getLogger("bookingbot")
+
+
+class AgentIn(BaseModel):
+    session: str = Field(min_length=4, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
+    text: str = Field(min_length=1, max_length=500)
+
+
+class LabIn(BaseModel):
+    text: str = Field(min_length=1, max_length=300)
 
 
 class ChatIn(BaseModel):
@@ -34,6 +44,7 @@ def create_app(settings: Settings | None = None, business: dict | None = None,
     business = business or load_business()
     store = Store(Database(settings.database_url), business)
     bot = Bot(store, business)
+    agent = BookingAgent(store, business)
     app = FastAPI(title="WhatsApp Booking Assistant", docs_url=None, redoc_url=None)
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
@@ -55,6 +66,14 @@ def create_app(settings: Settings | None = None, business: dict | None = None,
     def admin_page():
         return FileResponse(STATIC / "admin.html")
 
+    @app.get("/agent", include_in_schema=False)
+    def agent_page():
+        return FileResponse(STATIC / "agent.html")
+
+    @app.get("/lab", include_in_schema=False)
+    def lab_page():
+        return FileResponse(STATIC / "lab.html")
+
     @app.get("/api/health")
     def health():
         return {"ok": True, "business": business["name"],
@@ -64,7 +83,6 @@ def create_app(settings: Settings | None = None, business: dict | None = None,
     @app.get("/api/ai-check", dependencies=[Depends(require_admin)])
     def ai_check(text: str = "can u fit me in tmrw for a hair cut around 4"):
         """Owner tool: shows what Gemini returns for a message, or why it failed."""
-        from . import nlu
         result = nlu.llm_parse(text, business, now())
         return {"configured": bool(settings.gemini_api_key), "model": settings.gemini_model,
                 "result": result, "error": nlu.last_llm_error}
@@ -81,6 +99,36 @@ def create_app(settings: Settings | None = None, business: dict | None = None,
             raise HTTPException(422, "Send text or payload")
         replies = bot.handle(f"web-{msg.session}", msg.text, now(), payload=msg.payload)
         return {"replies": [r.to_dict() for r in replies]}
+
+    # ---------- AI agent mode (Gemini + tools) ----------
+    @app.post("/api/agent")
+    def agent_chat(msg: AgentIn):
+        if not settings.gemini_api_key:
+            raise HTTPException(503, "The AI agent needs GEMINI_API_KEY")
+        return agent.run(f"agent-{msg.session}", msg.text, now())
+
+    # ---------- Prompt Lab ----------
+    @app.get("/api/lab/prompts")
+    def lab_prompts():
+        return {"active": settings.prompt_version,
+                "versions": [{"version": v, "description": prompts.DESCRIPTIONS[v],
+                              "prompt": prompts.build(v, "<customer message>", business, now())} for v in prompts.PROMPTS],
+                "test_set": [{"text": t_, "expected": e} for t_, e in prompts.TEST_SET]}
+
+    @app.post("/api/lab/parse")
+    def lab_parse(msg: LabIn):
+        if not settings.gemini_api_key:
+            raise HTTPException(503, "The Prompt Lab needs GEMINI_API_KEY")
+        out = [lab.parse_with(v, msg.text, business, now()) for v in prompts.PROMPTS]
+        return {"rules": nlu.rule_parse(msg.text, business, now()), "versions": out}
+
+    @app.post("/api/lab/evaluate/{version}")
+    def lab_evaluate(version: str):
+        if version not in prompts.PROMPTS:
+            raise HTTPException(404, "Unknown prompt version")
+        if not settings.gemini_api_key:
+            raise HTTPException(503, "The Prompt Lab needs GEMINI_API_KEY")
+        return lab.evaluate(version, business)
 
     # ---------- WhatsApp webhook ----------
     @app.get("/webhook", response_class=PlainTextResponse)

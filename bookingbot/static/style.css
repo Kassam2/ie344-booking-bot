@@ -61,3 +61,28 @@ button { font: inherit; cursor: pointer; }
 table { width: 100%; border-collapse: collapse; background: var(--panel); border-radius: 10px; overflow: hidden; }
 th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
 th { font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+
+/* nav between the three modes */
+.modes { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 14px; }
+.modes a { padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--panel); color: var(--text); text-decoration: none; font-size: .85rem; }
+.modes a.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+
+/* agent trace */
+.trace { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; max-height: 60vh; overflow-y: auto; }
+.step { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: .82rem; }
+.step b { color: var(--brand); }
+.step pre { margin: 4px 0 0; white-space: pre-wrap; word-break: break-word; font-size: .75rem; color: var(--muted); }
+.step.err b { color: #c0392b; }
+.turn { font-size: .75rem; color: var(--muted); margin-top: 6px; }
+
+/* prompt lab */
+.lab main { max-width: 1040px; margin: 0 auto; padding: 32px 16px; }
+.lab .row { display: flex; gap: 8px; margin: 10px 0; }
+.lab .row input { flex: 1; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); color: var(--text); font: inherit; }
+.lab button.go { border: 0; border-radius: 8px; padding: 8px 14px; background: var(--brand); color: #fff; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+.card h3 { margin: 0 0 4px; font-size: 1rem; }
+.card pre { white-space: pre-wrap; word-break: break-word; font-size: .78rem; margin: 6px 0 0; }
+details pre { max-height: 320px; overflow: auto; background: var(--bg); padding: 8px; border-radius: 6px; }
+.ok { color: #1e8e3e; } .bad { color: #c0392b; }

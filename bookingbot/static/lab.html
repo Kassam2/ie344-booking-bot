@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Booking Assistant – Prompt Lab</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="lab">
+  <main>
+    <nav class="modes"><a href="/">Button bot</a><a href="/agent">AI agent</a><a href="/lab" class="on">Prompt Lab</a><a href="/admin">Owner page</a></nav>
+    <h1>Prompt Lab</h1>
+    <p class="hint">When a customer types instead of tapping, Gemini reads the message with a prompt.
+      There are three prompt versions, each adding one technique. Compare them on one message, or run the whole test set.
+      The bot uses version <b id="active">v3</b>.</p>
+
+    <h2>1. Try one message</h2>
+    <div class="row">
+      <input id="msg" value="can u fit me in tmrw for a hair cut around 4" maxlength="300">
+      <button class="go" id="run">Compare</button>
+    </div>
+    <div id="one" class="cards"></div>
+
+    <h2>2. Test set (16 hard messages, 3 languages)</h2>
+    <p class="hint">Each message has a correct answer. A message counts as correct only if intent, service, date and time all match.</p>
+    <div class="row"><button class="go" data-v="v1">Run v1</button><button class="go" data-v="v2">Run v2</button><button class="go" data-v="v3">Run v3</button></div>
+    <div id="scores" class="cards"></div>
+
+    <h2>3. The prompts</h2>
+    <div id="prompts"></div>
+  </main>
+  <script src="/static/lab.js"></script>
+</body>
+</html>
