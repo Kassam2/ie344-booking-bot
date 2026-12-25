@@ -236,14 +236,16 @@ def _llm_json(text: str) -> dict:
     return data
 
 
-def llm_parse(text: str, business: dict, now: datetime, version: str | None = None) -> dict | None:
+def llm_parse(text: str, business: dict, now: datetime, version: str | None = None,
+              retries: int = 0) -> dict | None:
     """Ask Gemini to read the message, using one of the prompt versions in prompts.py."""
     global last_llm_error
     if not settings.gemini_api_key:
         return None
     prompt = prompts.build(version or settings.prompt_version, text, business, now)
     try:
-        content, _ = llm.generate([{"role": "user", "parts": [{"text": prompt}]}], json_output=True, timeout=8)
+        content, _ = llm.generate([{"role": "user", "parts": [{"text": prompt}]}], json_output=True, timeout=8,
+                                  retries=retries)
         result = _llm_json(llm.text_of(content))
         last_llm_error = None
         return result

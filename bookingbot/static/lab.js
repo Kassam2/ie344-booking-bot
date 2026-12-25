@@ -52,10 +52,10 @@ document.querySelectorAll("button[data-v]").forEach((b) => b.addEventListener("c
     const misses = r.rows.filter((x) => !x.all_correct)
       .map((x) => "✗ " + x.text + "\n   got " + JSON.stringify(x.got || x.error)).join("\n");
     $("scores").appendChild(card(
-      `${v}: ${r.fully_correct}/${r.messages} fully correct`,
+      `${v}: ${r.fully_correct}/${r.answered} fully correct`,
       r.description,
       `intent ${pct(acc.intent)} · service ${pct(acc.service)} · date ${pct(acc.date)} · time ${pct(acc.time)}\n` +
-      `avg ${r.avg_seconds}s per message, ${r.failed_calls} failed calls\n\n${misses || "No mistakes."}`));
+      `avg ${r.avg_seconds}s per message, ${r.failed_calls} calls failed (not counted)\n\n${misses || "No mistakes."}`));
   } finally {
     b.disabled = false;
     b.textContent = `Run ${v}`;
