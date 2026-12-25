@@ -5,9 +5,16 @@ Customers **book, change and cancel appointments by tapping buttons** inside Wha
 Book → service → day → time → Confirm. It works in **English, Turkish and Arabic**.
 The owner gets one list of bookings and can take over any chat.
 
-Built as the final project for **IE344 – Start-up Projects in Engineering** (Üsküdar University, Fall 2026).
+Built as one combined final project for **IE344 – Start-up Projects in Engineering**, **SE421 – Prompt Engineering**
+and **SE423 – Introduction to Agent AI** (Üsküdar University, Fall 2026):
 
-- **Live demo:** https://ie344-booking-bot.vercel.app (web chat that talks to the same bot)
+| Part | Course | Page |
+|---|---|---|
+| Button bot on WhatsApp, owner page, business model | IE344 | `/` and `/admin` |
+| Prompt Lab: three prompt versions compared on a labelled test set | SE421 | `/lab` |
+| AI agent mode: Gemini agent with tools, memory and guardrails | SE423 | `/agent` |
+
+- **Live demo:** https://ie344-booking-bot.vercel.app
 - **Owner dashboard:** `/admin`
 
 ![Web demo](docs/demo.png)
@@ -47,6 +54,16 @@ flowchart LR
    set, Google Gemini fills in what the rules missed. Typed numbers pick the matching button.
 4. **Availability** (`bookingbot/store.py`) – free times come from the opening hours and existing
    bookings. A unique index stops two customers from booking the same time at once.
+
+5. **Prompt Lab** (`bookingbot/prompts.py`, `/lab`) – the parser prompt comes in three versions:
+   v1 zero-shot, v2 structured (role, rules, JSON schema), v3 few-shot with examples in three languages and a self-check.
+   `python -m scripts.prompt_eval` (or the Lab page) scores each version on 28 hard, labelled messages.
+   `PROMPT_VERSION` picks the one the bot uses (default `v3`).
+6. **AI agent mode** (`bookingbot/agent.py`, `/agent`) – a Gemini function-calling agent in a ReAct loop with six tools
+   (`list_services`, `find_free_times`, `book_appointment`, `my_bookings`, `cancel_booking`, `handoff_to_human`).
+   The chat, including tool calls, is saved as memory. Guardrails are checked in code: only real free times,
+   own bookings only, no booking or cancelling without the customer's "yes", at most 6 steps per message.
+   Every step is shown as a trace next to the chat.
 
 The shop itself (name, hours, services, prices) is configured in [`bookingbot/business.json`](bookingbot/business.json).
 
