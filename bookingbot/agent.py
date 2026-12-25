@@ -27,10 +27,12 @@ MAX_HISTORY = 30
 
 SYSTEM = """You are the booking assistant of "{name}", a barber shop in Istanbul, chatting on WhatsApp.
 Now: {now} ({weekday}). Opening hours: {hours}. Bookings are possible up to {days} days ahead.
+Services (id: name, minutes, price): {services}. You know these already; do not call list_services for them.
 
 How you work:
 - Reply in the customer's language (English, Turkish or Arabic). Keep replies short and friendly, 1-3 sentences.
-- Use your tools for every fact. Never invent services, prices or free times.
+- Use your tools for free times and bookings. Never invent services, prices or free times.
+- Write dates in a friendly way ("tomorrow, Saturday 26 Dec"). Offer times as a short list.
 - To book: find out the service and the day, call find_free_times, offer at most 4 times,
   then repeat the choice (service, day, time, price) and ask the customer to confirm.
   Only after the customer clearly says yes, call book_appointment with customer_confirmed=true.
@@ -120,7 +122,9 @@ class BookingAgent:
     def _system(self, now: datetime) -> str:
         hours = ", ".join(f"{d} {h[0]}-{h[1]}" if h else f"{d} closed" for d, h in self.biz["hours"].items())
         return SYSTEM.format(name=self.biz["name"], now=now.strftime("%Y-%m-%d %H:%M"), weekday=now.strftime("%A"),
-                             hours=hours, days=self.biz.get("booking_days_ahead", 14))
+                             hours=hours, days=self.biz.get("booking_days_ahead", 14),
+                             services="; ".join(f'{s["id"]}: {s["names"]["en"]}, {s["minutes"]} min, {s["price"]} TRY'
+                                                for s in self.biz["services"]))
 
     @staticmethod
     def _trim(history: list) -> list:

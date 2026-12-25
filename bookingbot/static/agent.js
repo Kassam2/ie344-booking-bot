@@ -51,7 +51,8 @@ function showTrace(steps) {
 
 async function send(text) {
   bubble(text, "me");
-  const wait = bubble("thinking…", "note");
+  const wait = bubble("", "bot");
+  wait.innerHTML = '<span class="dots"><span></span><span></span><span></span></span>';
   try {
     const res = await fetch("/api/agent", {
       method: "POST",
@@ -64,6 +65,7 @@ async function send(text) {
     bubble(data.reply, "bot");
     showTrace(data.trace);
   } catch (err) {
+    wait.className = "msg note";
     wait.textContent = "Could not reach the agent. Please try again.";
   }
 }

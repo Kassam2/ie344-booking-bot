@@ -63,8 +63,8 @@ th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--bo
 th { font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
 
 /* nav between the three modes */
-.modes { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 14px; }
-.modes a { padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--panel); color: var(--text); text-decoration: none; font-size: .85rem; }
+.modes { display: flex; gap: 4px; flex-wrap: wrap; margin: 0 0 18px; padding: 4px; background: var(--panel); border: 1px solid var(--border); border-radius: 999px; width: fit-content; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+.modes a { padding: 6px 14px; border-radius: 999px; border: 0; background: transparent; color: var(--text); text-decoration: none; font-size: .85rem; }
 .modes a.on { background: var(--brand); border-color: var(--brand); color: #fff; }
 
 /* agent trace */
@@ -86,3 +86,16 @@ th { font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: 
 .card pre { white-space: pre-wrap; word-break: break-word; font-size: .78rem; margin: 6px 0 0; }
 details pre { max-height: 320px; overflow: auto; background: var(--bg); padding: 8px; border-radius: 6px; }
 .ok { color: #1e8e3e; } .bad { color: #c0392b; }
+
+/* shop card on the main page */
+.shop { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin: 14px 0; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+.shop h3 { margin: 0 0 8px; font-size: 1rem; }
+.shop ul { list-style: none; padding: 0; margin: 0; }
+.shop li { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed var(--border); }
+.shop li:last-child { border-bottom: 0; }
+.shop .price { font-weight: 600; color: var(--brand); }
+.shop .open { font-size: .85rem; color: var(--muted); margin-top: 8px; }
+.badge { display: inline-block; font-size: .75rem; padding: 2px 8px; border-radius: 999px; background: var(--mine); color: var(--text); margin-left: 6px; vertical-align: middle; }
+.dots span { display: inline-block; width: 6px; height: 6px; margin: 0 2px; border-radius: 50%; background: var(--muted); animation: blink 1.2s infinite; }
+.dots span:nth-child(2) { animation-delay: .2s; } .dots span:nth-child(3) { animation-delay: .4s; }
+@keyframes blink { 0%, 80%, 100% { opacity: .2; } 40% { opacity: 1; } }
